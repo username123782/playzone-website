@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="PlayZone - Football Field Booking Platform" />
+    <meta name="keywords" content="football, booking, sports, fields, playzone" />
+    <title>PlayZone - Football Field Booking</title>
+    <!-- External Stylesheets -->
+    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+</head>
+
+<body>
+    <!-- Header Section -->
+    <header class="header" role="banner">
+        <nav class="navbar" role="navigation" aria-label="Main navigation">
+            <div class="container">
+                <div class="navbar-brand">
+                    <a href="#homePage" class="logo" data-page="homePage">
+                        <i class="fas fa-futbol" aria-hidden="true"></i>
+                        <span>PlayZone</span>
+                    </a>
+                    <button class="navbar-toggle" id="navbarToggle" aria-label="Toggle navigation menu">
+                        <span class="hamburger" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <div class="navbar-menu" id="navbarMenu">
+                    <ul class="navbar-nav" role="menubar">
+                        <li class="nav-item" role="none">
+                            <a href="#homePage" class="nav-link active" data-page="homePage" role="menuitem">Home</a>
+                        </li>
+                        <li class="nav-item" role="none">
+                            <a href="#fieldListingPage" class="nav-link" data-page="fieldListingPage"
+                                role="menuitem">Find Fields</a>
+                        </li>
+                        <li class="nav-item" role="none">
+                            <a href="#ownerDashboardPage" class="nav-link" data-page="ownerDashboardPage"
+                                role="menuitem" id="navOwnerDashboard" style="display: none;">Owner Dashboard</a>
+                        </li>
+                    </ul>
+                    <div class="navbar-actions" id="navbarActions">
+                        <!-- Static logout button (hidden by default, shown when logged in) -->
+                        <span class="user-greeting" id="userGreeting" style="display: none;"></span>
+                        <button class="btn btn-outline" id="dashboardBtnStatic" style="display: none;"
+                            title="Go to Dashboard">Dashboard</button>
+                        <button class="btn btn-danger" id="logoutBtnStatic" style="display: none;"
+                            title="Logout from PlayZone">Logout</button>
+                        <!-- Login/Register buttons (shown when not logged in) -->
+                        <button class="btn btn-outline" id="loginBtn" type="button">Login</button>
+                        <button class="btn btn-primary" id="registerBtn" type="button">Register</button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <!-- Main Content Area -->
+    <main class="main-content" role="main">
+        <!-- Home Page -->
+        <section id="homePage" class="page active" role="region" aria-label="Home page">
+            <!-- Hero Section -->
+            <section class="hero" role="banner" aria-label="Welcome to PlayZone">
+                <div class="container">
+                    <div class="hero-content">
+                        <h1 class="hero-title">Book Football Fields Easily</h1>
+                        <p class="hero-subtitle">Find and reserve the perfect football field in your area with just a
+                            few clicks</p>
+                        <div class="hero-actions">
+                            <a href="#fieldListingPage" class="btn btn-primary btn-large"
+                                data-page="fieldListingPage">Find Fields</a>
+                            <button class="btn btn-outline btn-large" id="listFieldBtn" type="button">List Your
+                                Field</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- Features Section -->
+            <section class="features section-padding" role="region" aria-label="Why Choose PlayZone">
+                <div class="container">
+                    <h2 class="section-title">Why Choose PlayZone?</h2>
+                    <div class="features-grid">
+                        <article class="feature-card" role="article" aria-label="Easy Search Feature">
+                            <div class="feature-icon">
+                                <i class="fas fa-search" aria-hidden="true"></i>
+                            </div>
+                            <h3 class="feature-title">Easy Search</h3>
+                            <p class="feature-description">Find football fields by location, price, and availability
+                                with our advanced filters.</p>
+                        </article>
+                        <article class="feature-card" role="article" aria-label="Instant Booking Feature">
+                            <div class="feature-icon">
+                                <i class="fas fa-calendar-check" aria-hidden="true"></i>
+                            </div>
+                            <h3 class="feature-title">Instant Booking</h3>
+                            <p class="feature-description">Book your preferred time slot instantly with real-time
+                                availability updates.</p>
+                        </article>
+                        <article class="feature-card" role="article" aria-label="Location Services Feature">
+                            <div class="feature-icon">
+                                <i class="fas fa-map-marked-alt" aria-hidden="true"></i>
+                            </div>
+                            <h3 class="feature-title">Location Services</h3>
+                            <p class="feature-description">View field locations on interactive maps and get directions
+                                easily.</p>
+                        </article>
+                    </div>
+                </div>
+            </section>
+            <!-- Featured Fields Section -->
+            <section class="featured-fields section-padding bg-light" role="region"
+                aria-label="Featured Football Fields">
+                <div class="container">
+                    <h2 class="section-title">Featured Fields</h2>
+                    <div class="fields-grid" id="featuredFieldsContainer" role="list"
+                        aria-label="List of featured fields">
+                        <!-- Featured fields will be loaded here dynamically via JavaScript -->
+                    </div>
+                    <div class="text-center">
+                        <a href="#fieldListingPage" class="btn btn-primary" data-page="fieldListingPage">View All
+                            Fields</a>
+                    </div>
+                </div>
+            </section>
+        </section>
+        <!-- Field Listing Page -->
+        <section id="fieldListingPage" class="page" role="region" aria-label="Field listing page">
+            <div class="container section-padding">
+                <header class="page-header">
+                    <h1 class="page-title">Available Fields</h1>
+                    <p class="page-subtitle">Find the perfect football field for your game</p>
+                </header>
+                <div class="listing-content">
+                    <!-- Filters Sidebar -->
+                    <aside class="filters-sidebar" role="complementary" aria-label="Search filters">
+                        <div class="filter-card">
+                            <h3 class="filter-title">Filters</h3>
+                            <div class="filter-group">
+                                <label for="locationFilter" class="filter-label">Location</label>
+                                <input type="text" class="filter-input" id="locationFilter" placeholder="Enter location"
+                                    aria-label="Filter by location" />
+                            </div>
+                            <div class="filter-group">
+                                <label for="dateFilter" class="filter-label">Date</label>
+                                <input type="date" class="filter-input" id="dateFilter" aria-label="Filter by date" />
+                            </div>
+                            <div class="filter-group">
+                                <label for="priceFilter" class="filter-label">Price Range</label>
+                                <select class="filter-select" id="priceFilter" aria-label="Filter by price range">
+                                    <option value="">Any Price</option>
+                                    <option value="0-50">$0 - $50</option>
+                                    <option value="50-100">$50 - $100</option>
+                                    <option value="100-200">$100 - $200</option>
+                                    <option value="200+">$200+</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-primary btn-block" id="applyFiltersBtn" type="button">Apply
+                                Filters</button>
+                        </div>
+                    </aside>
+                    <!-- Fields Content -->
+                    <div class="fields-content" role="main">
+                        <div class="fields-header">
+                            <div class="results-info">
+                                <span id="resultsCount">0</span> fields found
+                            </div>
+                            <div class="sort-options">
+                                <label for="sortBy" class="sort-label">Sort by:</label>
+                                <select class="sort-select" id="sortBy" aria-label="Sort fields by">
+                                    <option value="name">Name</option>
+                                    <option value="price">Price</option>
+                                    <option value="rating">Rating</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="fields-grid" id="fieldListContainer" role="list"
+                            aria-label="List of available fields">
+                            <!-- Fields will be loaded here dynamically via JavaScript -->
+                        </div>
+                        <nav class="pagination" id="paginationContainer" role="navigation"
+                            aria-label="Search results pagination">
+                            <!-- Pagination will be generated here dynamically via JavaScript -->
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- Field Details Page -->
+        <section id="fieldDetailsPage" class="page" role="region" aria-label="Field details page">
+            <div class="container section-padding">
+                <!-- Breadcrumb Navigation -->
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a href="#homePage" class="breadcrumb-link" data-page="homePage">Home</a>
+                    <a href="#fieldListingPage" class="breadcrumb-link" data-page="fieldListingPage">Fields</a>
+                    <span class="breadcrumb-current" id="fieldDetailBreadcrumb">Field Details</span>
+                </nav>
+                <!-- Field Details Content -->
+                <div class="field-details-content">
+                    <!-- Main Field Information -->
+                    <div class="field-main">
+                        <div class="field-gallery" id="fieldGallery" role="group" aria-label="Field images gallery">
+                            <!-- Field images will be loaded here dynamically via JavaScript -->
+                        </div>
+                        <article class="field-info" role="article" aria-label="Field information">
+                            <h1 class="field-title" id="fieldDetailTitle"></h1>
+                            <div class="field-meta">
+                                <span class="field-price" id="fieldDetailPrice"></span>
+                                <span class="field-location" id="fieldDetailLocation"></span>
+                            </div>
+                            <div class="field-rating">
+                                <div class="rating-stars">
+                                    <i class="fas fa-star" aria-hidden="true"></i>
+                                    <span id="fieldDetailRating"></span>
+                                </div>
+                                <div class="field-capacity">
+                                    <i class="fas fa-user-friends" aria-hidden="true"></i>
+                                    <span id="fieldDetailCapacity"></span>
+                                </div>
+                            </div>
+                            <p class="field-description" id="fieldDetailDescription"></p>
+                            <!-- Location Map -->
+                            <section class="field-map" role="region" aria-label="Field location">
+                                <h3>Location</h3>
+                                <div class="map-placeholder">
+                                    <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                                    <p>Map integration with Google Maps API</p>
+                                    <small>(Would show actual location in implementation)</small>
+                                </div>
+                            </section>
+                        </article>
+                    </div>
+                    <!-- Booking Sidebar -->
+                    <aside class="booking-sidebar" role="complementary" aria-label="Booking information">
+                        <div class="booking-card">
+                            <h3 class="booking-title">Book This Field</h3>
+                            <form id="bookingForm" class="booking-form" role="form" aria-label="Field booking form">
+                                <div class="form-group">
+                                    <label for="bookingDate" class="form-label">Select Date</label>
+                                    <input type="date" class="form-input" id="bookingDate" required
+                                        aria-required="true" />
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Available Time Slots</label>
+                                    <div class="time-slots" id="timeSlotsContainer" role="group"
+                                        aria-label="Available time slots">
+                                        <!-- Time slots will be loaded here dynamically via JavaScript -->
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="bookingHours" class="form-label">Duration (hours)</label>
+                                    <select class="form-select" id="bookingHours" required aria-required="true">
+                                        <option value="1">1 hour</option>
+                                        <option value="2">2 hours</option>
+                                        <option value="3">3 hours</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="totalPrice" class="form-label">Total Price</label>
+                                    <input type="text" class="form-input" id="totalPrice" readonly
+                                        aria-readonly="true" />
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-block">Book Now</button>
+                            </form>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+        </section>
+        <!-- Owner Dashboard Page -->
+        <section id="ownerDashboardPage" class="page" role="region" aria-label="Owner dashboard">
+            <div class="container section-padding">
+                <header class="page-header">
+                    <h1 class="page-title">Owner Dashboard</h1>
+                </header>
+                <div class="dashboard-content">
+                    <!-- Dashboard Navigation -->
+                    <nav class="dashboard-sidebar" role="navigation" aria-label="Dashboard navigation">
+                        <div class="dashboard-nav">
+                            <ul class="dashboard-nav-list" role="menubar">
+                                <li class="nav-item" role="none">
+                                    <a href="#dashboard" class="nav-link active" data-tab="dashboard" role="menuitem">
+                                        <i class="fas fa-tachometer-alt" aria-hidden="true"></i>
+                                        <span>Dashboard</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" role="none" id="navItemMyFields">
+                                    <a href="#myFields" class="nav-link" data-tab="myFields" role="menuitem">
+                                        <i class="fas fa-futbol" aria-hidden="true"></i>
+                                        <span>My Fields</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" role="none">
+                                    <a href="#bookings" class="nav-link" data-tab="bookings" role="menuitem">
+                                        <i class="fas fa-calendar-check" aria-hidden="true"></i>
+                                        <span>Bookings</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" role="none" id="navItemAddField">
+                                    <a href="#addField" class="nav-link" data-tab="addField" role="menuitem">
+                                        <i class="fas fa-plus-circle" aria-hidden="true"></i>
+                                        <span>Add New Field</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" role="none">
+                                    <a href="#profile" class="nav-link" data-tab="profile" role="menuitem">
+                                        <i class="fas fa-user" aria-hidden="true"></i>
+                                        <span>Profile</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </nav>
+                    <!-- Dashboard Main Content -->
+                    <main class="dashboard-main" role="main">
+                        <div class="dashboard-tab-content" id="dashboardTabContent">
+                            <!-- Dashboard content will be loaded here dynamically via JavaScript -->
+                        </div>
+                    </main>
+                </div>
+            </div>
+        </section>
+    </main>
+    <!-- Footer Section -->
+    <footer class="footer" role="contentinfo">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3 class="footer-title">
+                        <i class="fas fa-futbol" aria-hidden="true"></i>
+                        <span>PlayZone</span>
+                    </h3>
+                    <p class="footer-description">Simplifying football field booking for players and field owners.</p>
+                </div>
+                <div class="footer-section">
+                    <h4 class="footer-heading">Quick Links</h4>
+                    <ul class="footer-links">
+                        <li><a href="#homePage" data-page="homePage">Home</a></li>
+                        <li><a href="#fieldListingPage" data-page="fieldListingPage">Find Fields</a></li>
+                        <li><a href="#ownerDashboardPage" data-page="ownerDashboardPage">Owner Dashboard</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4 class="footer-heading">Contact Us</h4>
+                    <address class="footer-contact">
+                        <ul>
+                            <li><i class="fas fa-envelope" aria-hidden="true"></i> info@playzone.com</li>
+                            <li><i class="fas fa-phone" aria-hidden="true"></i> +20 123 456 7890</li>
+                            <li><i class="fas fa-map-marker-alt" aria-hidden="true"></i> Cairo, Egypt</li>
+                        </ul>
+                    </address>
+                </div>
+                <div class="footer-section">
+                    <h4 class="footer-heading">Follow Us</h4>
+                    <div class="footer-social">
+                        <a href="#" class="social-link" aria-label="Facebook"><i class="fab fa-facebook-f"
+                                aria-hidden="true"></i></a>
+                        <a href="#" class="social-link" aria-label="Twitter"><i class="fab fa-twitter"
+                                aria-hidden="true"></i></a>
+                        <a href="#" class="social-link" aria-label="Instagram"><i class="fab fa-instagram"
+                                aria-hidden="true"></i></a>
+                        <a href="#" class="social-link" aria-label="LinkedIn"><i class="fab fa-linkedin-in"
+                                aria-hidden="true"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 PlayZone. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+    <!-- Modal Windows -->
+    <!-- Login Modal -->
+    <div class="modal" id="loginModal" role="dialog" aria-labelledby="loginModalTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="loginModalTitle">Login to PlayZone</h2>
+                <button class="modal-close" id="loginModalClose" aria-label="Close login modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="loginForm" class="auth-form" role="form" aria-labelledby="loginModalTitle">
+                    <div class="form-group">
+                        <label for="loginEmail" class="form-label">Email address</label>
+                        <input type="email" class="form-input" id="loginEmail" required aria-required="true"
+                            placeholder="Enter your email" />
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword" class="form-label">Password</label>
+                        <input type="password" class="form-input" id="loginPassword" required aria-required="true"
+                            placeholder="Enter your password" />
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="rememberMe" />
+                        <label class="form-check-label" for="rememberMe">Remember me</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Login</button>
+                </form>
+                <div class="auth-footer">
+                    <a href="#" class="auth-link">Forgot your password?</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Registration Modal -->
+    <div class="modal" id="registerModal" role="dialog" aria-labelledby="registerModalTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="registerModalTitle">Join PlayZone</h2>
+                <button class="modal-close" id="registerModalClose"
+                    aria-label="Close registration modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="registerForm" class="auth-form" role="form" aria-labelledby="registerModalTitle">
+                    <div class="form-group">
+                        <label for="registerName" class="form-label">Full Name</label>
+                        <input type="text" class="form-input" id="registerName" required aria-required="true"
+                            placeholder="Enter your full name" />
+                    </div>
+                    <div class="form-group">
+                        <label for="registerEmail" class="form-label">Email address</label>
+                        <input type="email" class="form-input" id="registerEmail" required aria-required="true"
+                            placeholder="Enter your email" />
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPassword" class="form-label">Password</label>
+                        <input type="password" class="form-input" id="registerPassword" required aria-required="true"
+                            placeholder="Create a password" />
+                    </div>
+                    <div class="form-group">
+                        <label for="registerRole" class="form-label">I am a</label>
+                        <select class="form-select" id="registerRole" required aria-required="true">
+                            <option value="">Select role</option>
+                            <option value="player">Player</option>
+                            <option value="owner">Field Owner</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- Edit Field Modal -->
+    <div class="modal" id="editFieldModal" role="dialog" aria-labelledby="editFieldModalTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="editFieldModalTitle">Edit Field</h2>
+                <button class="modal-close" id="editFieldModalClose"
+                    aria-label="Close edit field modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editFieldForm" class="dashboard-form" role="form" aria-labelledby="editFieldModalTitle">
+                    <input type="hidden" id="editFieldId" />
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="editFieldName" class="form-label">Field Name</label>
+                            <input type="text" class="form-input" id="editFieldName" required />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Current Photos</label>
+                            <div id="editExistingImages" class="existing-images-grid">
+                                <!-- Existing images will be loaded here -->
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="editFieldPhotos" class="form-label">Add New Photos</label>
+                            <input type="file" class="form-input" id="editFieldPhotos" accept="image/*" multiple />
+                            <small class="form-help">Upload one or more new photos</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="editFieldLocation" class="form-label">Location</label>
+                            <input type="text" class="form-input" id="editFieldLocation" required />
+                            <div class="map-preview" id="editFieldMapPreview">
+                                <div class="map-placeholder-text">Enter a location to see the map preview</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="editFieldPrice" class="form-label">Price per Hour ($)</label>
+                            <input type="number" class="form-input" id="editFieldPrice" min="0" step="0.01" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="editFieldCapacity" class="form-label">Capacity</label>
+                            <select class="form-select" id="editFieldCapacity" required>
+                                <option value="">Select capacity</option>
+                                <option value="5v5">5v5</option>
+                                <option value="7v7">7v7</option>
+                                <option value="11v11">11v11</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="editFieldDescription" class="form-label">Description</label>
+                        <textarea class="form-input" id="editFieldDescription" rows="4" required></textarea>
+                    </div>
+                    <!-- Photo upload for editing not fully automated in backend for "update", 
+                         but we can implement a separate photo upload action or assume fields.php handles it?
+                         The backend fields.php 'edit' action does NOT currently handle photos.
+                         So we will just allow editing text details for now, or the user has to re-upload photos separately. 
+                         Given the prompt, let's keep it simple text editing first as per current backend capability for 'edit'.
+                         If user wants to change photos they might need to delete/re-add or we'd need more backend work.
+                         USER ASKED: "edit his field as much as he can".
+                         I will stick to text fields for this modal to ensure it works with existing backend.
+                    -->
+                    <button type="submit" class="btn btn-primary btn-block">Save Changes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- External JavaScript -->
+    <!--
+        If your backend API is served from a different path or port,
+        set the global `API_BASE_URL` here. Example:
+        <script>window.API_BASE_URL = 'http://localhost/playzone/backend/api';</script>
+    -->
+    <script>
+        // Auto-detect API URL for mobile and desktop access
+        // Replace '100.64.18.19' with your computer's IP address if different
+        (function() {
+            const hostname = window.location.hostname;
+            const protocol = window.location.protocol;
+            const path = window.location.pathname;
+            
+            // Extract project folder name from path (e.g., '/playzone/frontend/index.html' -> 'playzone')
+            const pathParts = path.split('/').filter(p => p);
+            const projectFolder = pathParts[0] || 'playzone';
+            
+            if (hostname === 'localhost' || hostname === '127.0.0.1') {
+                // Desktop access - use relative path
+                window.API_BASE_URL = '../backend/api';
+            } else {
+                // Mobile access - use full URL with IP address
+                // Update this IP address to match your computer's local IP
+                const serverIP = '100.64.18.19'; // Change this to your computer's IP
+                window.API_BASE_URL = `${protocol}//${serverIP}/${projectFolder}/backend/api`;
+            }
+        })();
+    </script>
+    <script src="script.js?v=7"></script>
+</body>
+
+</html>
