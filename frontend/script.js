@@ -12,6 +12,7 @@ const AppState = {
     user: null,
     bookings: [],
     fields: [],
+    currentField: null,
 
     // Event system for state changes
     _listeners: {},
@@ -815,13 +816,16 @@ const PageManager = {
      * @param {number} fieldId - ID of the field to show
      */
     showFieldDetails: async function (fieldId) {
+        console.log('PageManager.showFieldDetails called for ID:', fieldId);
         const result = await API.getFieldDetails(fieldId);
+        console.log('getFieldDetails result:', result);
 
         if (result && result.success) {
             const field = result.data;
 
             // Update application state
             AppState.setCurrentField(fieldId);
+            AppState.currentField = field; // Store full field object
 
             // Update field details in DOM
             this.updateFieldDetails(field);
@@ -972,16 +976,21 @@ const PageManager = {
      */
     updateTotalPrice: function () {
         const totalPriceElement = DOM.get('booking').totalPrice;
-        if (!totalPriceElement || !AppState.currentFieldId) return;
+        if (!totalPriceElement || !AppState.currentField) return;
 
         const hours = parseInt(DOM.get('booking').hours.value) || 1;
-        const pricePerHour = 50;
+        const pricePerHour = parseFloat(AppState.currentField.price_per_hour);
+        const total = pricePerHour * hours;
 
+        // Show total price even before slot selection for better UX
+        // But maybe use a different placeholder or indicator if needed
+        totalPriceElement.value = `$${total.toFixed(2)}`;
+
+        // Add a class if selected to highlight it
         if (document.querySelector('.time-slot.selected')) {
-            const total = pricePerHour * hours;
-            totalPriceElement.value = `$${total}`;
+            totalPriceElement.classList.add('ready');
         } else {
-            totalPriceElement.value = '';
+            totalPriceElement.classList.remove('ready');
         }
     },
 
@@ -1013,7 +1022,7 @@ const PageManager = {
                 dashboardHTML = await this.generateMyFieldsContent();
                 break;
             case 'bookings':
-                dashboardHTML = this.generateBookingsContent();
+                dashboardHTML = await this.generateBookingsContent();
                 break;
             case 'addField':
                 dashboardHTML = this.generateAddFieldForm();
@@ -1151,13 +1160,72 @@ const PageManager = {
      * Generate bookings content HTML
      * @returns {string} Bookings content HTML
      */
-    generateBookingsContent: function () {
-        return `
-            <h2>Bookings</h2>
-            <div class="no-bookings" role="status">
-                <p>No bookings found.</p>
+    generateBookingsContent: async function () {
+        console.log('Fetching bookings for dashboard...');
+        const result = await API.getBookings();
+        console.log('Bookings API result:', result);
+
+        if (!result || !result.success) {
+            return `
+                <div class="dashboard-error" role="alert">
+                    <h2>Failed to load bookings</h2>
+                    <p>${result?.message || 'Please try again later.'}</p>
+                </div>
+            `;
+        }
+
+        const bookings = result.data || [];
+
+        if (bookings.length === 0) {
+            return `
+                <div class="dashboard-header">
+                    <h2>Bookings</h2>
+                </div>
+                <div class="no-bookings" role="status">
+                    <p>No bookings found.</p>
+                </div>
+            `;
+        }
+
+        let bookingsHtml = `
+            <div class="dashboard-header">
+                <h2>Bookings</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="bookings-table">
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Duration</th>
+                            <th>Total Price</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        bookings.forEach(booking => {
+            bookingsHtml += `
+                <tr>
+                    <td>${booking.field_name}</td>
+                    <td>${Utils.formatDate(booking.booking_date)}</td>
+                    <td>${booking.start_time}</td>
+                    <td>${booking.duration_hours} hrs</td>
+                    <td>$${booking.total_price}</td>
+                    <td><span class="status-badge status-${booking.status}">${booking.status}</span></td>
+                </tr>
+            `;
+        });
+
+        bookingsHtml += `
+                    </tbody>
+                </table>
             </div>
         `;
+
+        return bookingsHtml;
     },
 
     /**
@@ -1359,6 +1427,7 @@ const EventHandlers = {
     setupHistoryManagement: function () {
         window.addEventListener('hashchange', () => {
             const hash = window.location.hash.substring(1);
+            console.log('Hash changed to:', hash);
             const validPages = ['homePage', 'fieldListingPage', 'ownerDashboardPage'];
 
             // Support field details with id: fieldDetailsPage?id=123
@@ -1366,11 +1435,9 @@ const EventHandlers = {
                 const parts = hash.split('?');
                 const params = new URLSearchParams(parts[1] || '');
                 const id = params.get('id');
+                console.log('Hash identifies fieldDetailsPage with ID:', id);
                 if (id) {
-                    // Avoid reloading same field repeatedly
-                    if (String(AppState.currentFieldId) !== String(id)) {
-                        PageManager.showFieldDetails(id);
-                    }
+                    PageManager.showFieldDetails(id);
                 } else {
                     PageManager.showPage('fieldDetailsPage');
                 }
@@ -1833,13 +1900,26 @@ const EventHandlers = {
         document.addEventListener('click', (e) => {
             const fieldCard = e.target.closest('.field-card');
             if (fieldCard && fieldCard.dataset.id) {
+                console.log('Field card clicked, ID:', fieldCard.dataset.id);
                 // Prevent click if it's on edit/delete buttons
                 if (e.target.closest('.edit-field, .delete-field, .field-controls')) {
+                    console.log('Click on controls, ignoring card navigation');
                     return; // Let edit/delete handlers manage these
                 }
-                // Update URL hash for browser history support
-                window.location.hash = `fieldDetailsPage?id=${fieldCard.dataset.id}`;
-                // showFieldDetails will be called by hashchange event
+
+                const targetHash = `#fieldDetailsPage?id=${fieldCard.dataset.id}`;
+                console.log('Target hash:', targetHash, 'Current hash:', window.location.hash);
+
+                // If the hash is already the target, hashchange won't fire.
+                // Call showFieldDetails directly in this case.
+                if (window.location.hash === targetHash) {
+                    console.log('Hash already matches, forcing refresh for field:', fieldCard.dataset.id);
+                    PageManager.showFieldDetails(fieldCard.dataset.id);
+                } else {
+                    // Update URL hash for browser history support
+                    console.log('Updating hash to:', targetHash);
+                    window.location.hash = targetHash;
+                }
             }
         });
 
@@ -1869,7 +1949,7 @@ const EventHandlers = {
      */
     setupDashboardEvents: function () {
         // Dashboard navigation using event delegation
-        document.addEventListener('click', (e) => {
+        document.addEventListener('click', async (e) => {
             const navLink = e.target.closest('.nav-link[data-tab]');
             if (navLink) {
                 e.preventDefault();
@@ -1887,23 +1967,23 @@ const EventHandlers = {
                 AppState.currentDashboardTab = navLink.dataset.tab;
 
                 // Load dashboard content
-                PageManager.loadDashboardContent().then(() => {
-                    // setup map preview for add field if that's the current tab
-                    if (AppState.currentDashboardTab === 'addField') {
-                        const locationInput = document.getElementById('fieldLocation');
-                        if (locationInput) {
-                            const debouncedMapUpdate = Utils.debounce((val) => {
-                                Utils.updateMapPreview(val, 'addFieldMapPreview');
-                            }, 500);
-                            locationInput.oninput = (e) => debouncedMapUpdate(e.target.value);
-                        }
+                await PageManager.loadDashboardContent();
+
+                // setup map preview for add field if that's the current tab
+                if (AppState.currentDashboardTab === 'addField') {
+                    const locationInput = document.getElementById('fieldLocation');
+                    if (locationInput) {
+                        const debouncedMapUpdate = Utils.debounce((val) => {
+                            Utils.updateMapPreview(val, 'addFieldMapPreview');
+                        }, 500);
+                        locationInput.oninput = (e) => debouncedMapUpdate(e.target.value);
                     }
-                });
+                }
             }
         });
 
         // Add field button in My Fields tab
-        document.addEventListener('click', (e) => {
+        document.addEventListener('click', async (e) => {
             if (e.target.id === 'addFieldBtn' || e.target.id === 'addFirstFieldBtn') {
                 // Update active tab
                 document.querySelectorAll('.dashboard-nav .nav-link').forEach(link => {
@@ -1920,7 +2000,7 @@ const EventHandlers = {
                     AppState.currentDashboardTab = 'addField';
 
                     // Load dashboard content
-                    PageManager.loadDashboardContent();
+                    await PageManager.loadDashboardContent();
                 }
             }
         });
@@ -2505,6 +2585,22 @@ function handleGlobalErrors() {
         console.error('Unhandled promise rejection:', event.reason);
         event.preventDefault();
     });
+}
+
+/**
+ * Test connection to backend
+ */
+async function testConnection() {
+    try {
+        console.log('Testing connection to:', API.baseURL);
+        const response = await fetch(`${API.baseURL}/auth.php?action=check_session`, {
+            credentials: 'include'
+        });
+        const data = await response.json();
+        console.log('Connection test result:', data);
+    } catch (error) {
+        console.error('Connection test failed:', error);
+    }
 }
 
 // ===== APPLICATION INITIALIZATION =====
