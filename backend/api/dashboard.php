@@ -1,23 +1,16 @@
 <?php
-header("Content-Type: application/json");
-if (isset($_SERVER['HTTP_ORIGIN'])) {
-    $origin = $_SERVER['HTTP_ORIGIN'];
-    header("Access-Control-Allow-Origin: " . $origin);
-} else {
-    header("Access-Control-Allow-Origin: http://localhost");
-}
-header("Access-Control-Allow-Methods: POST, GET, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
-header("Access-Control-Allow-Credentials: true");
+// backend/api/dashboard.php
+// API for dashboard statistics and analytics
 
-// Handle preflight
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit();
-}
+header('Content-Type: application/json');
+
+// SECURITY FIX: Replace wildcard CORS with allowlist-based CORS helper
+require_once '../includes/cors.php';
+applyCorsHeaders(['GET', 'OPTIONS']);
 
 require_once '../config/database.php';
 require_once '../includes/session.php';
+
 
 $database = new Database();
 $db = $database->getConnection();
@@ -28,6 +21,7 @@ $response = array();
 Session::checkSessionTimeout();
 
 if (!Session::isLoggedIn()) {
+    http_response_code(401);
     $response['success'] = false;
     $response['message'] = "Please login to access dashboard";
     echo json_encode($response);
@@ -35,19 +29,29 @@ if (!Session::isLoggedIn()) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    header('Cache-Control: no-store, no-cache, must-revalidate');
     $user_id = Session::getUserId();
     $role = Session::getUserRole();
     
     if ($role === 'owner' || $role === 'admin') {
         // Owner dashboard stats
+        // BUG FIX: this query reused :user_id four times but only bound it
+        // once. database.php sets PDO::ATTR_EMULATE_PREPARES => false, so
+        // MySQL's real prepared-statement protocol requires a separate bind
+        // for every occurrence of a placeholder — this threw
+        // "SQLSTATE[HY093]: Invalid parameter number" and 500'd the
+        // dashboard for every single owner/admin, confirmed live.
         $stats_query = "SELECT 
-            (SELECT COUNT(*) FROM fields WHERE owner_id = :user_id) as total_fields,
-            (SELECT COUNT(*) FROM bookings WHERE owner_id = :user_id AND status = 'confirmed') as confirmed_bookings,
-            (SELECT COUNT(*) FROM bookings WHERE owner_id = :user_id AND status = 'pending') as pending_bookings,
-            (SELECT IFNULL(SUM(total_price), 0) FROM bookings WHERE owner_id = :user_id AND status = 'confirmed' AND payment_status = 'paid') as total_revenue";
+            (SELECT COUNT(*) FROM fields WHERE owner_id = :user_id1 AND is_available = 1) as total_fields,
+            (SELECT COUNT(*) FROM bookings WHERE owner_id = :user_id2 AND status = 'confirmed') as confirmed_bookings,
+            (SELECT COUNT(*) FROM bookings WHERE owner_id = :user_id3 AND status = 'pending') as pending_bookings,
+            (SELECT IFNULL(SUM(total_price), 0) FROM bookings WHERE owner_id = :user_id4 AND status IN ('confirmed','completed') AND payment_status = 'paid') as total_revenue";
         
         $stats_stmt = $db->prepare($stats_query);
-        $stats_stmt->bindParam(':user_id', $user_id);
+        $stats_stmt->bindParam(':user_id1', $user_id);
+        $stats_stmt->bindParam(':user_id2', $user_id);
+        $stats_stmt->bindParam(':user_id3', $user_id);
+        $stats_stmt->bindParam(':user_id4', $user_id);
         $stats_stmt->execute();
         $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
         
@@ -66,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $recent_bookings = $recent_stmt->fetchAll(PDO::FETCH_ASSOC);
         
         // Owner's fields
-        $fields_query = "SELECT * FROM fields WHERE owner_id = :user_id ORDER BY created_at DESC LIMIT 5";
+        $fields_query = "SELECT * FROM fields WHERE owner_id = :user_id AND is_available = 1 ORDER BY created_at DESC LIMIT 5";
         $fields_stmt = $db->prepare($fields_query);
         $fields_stmt->bindParam(':user_id', $user_id);
         $fields_stmt->execute();
@@ -94,20 +98,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $response['success'] = true;
         $response['data'] = [
             'stats' => $stats,
-            'recent_bookings' => $recent_bookings,
+            'recent_bookings' => array_map(function ($b) { unset($b['payment_proof_path']); return $b; }, $recent_bookings),
             'owner_fields' => $owner_fields
         ];
         
     } else {
         // Player dashboard stats
+        // BUG FIX: same repeated-placeholder issue as the owner query above.
         $stats_query = "SELECT 
-            (SELECT COUNT(*) FROM bookings WHERE player_id = :user_id) as total_bookings,
-            (SELECT COUNT(*) FROM bookings WHERE player_id = :user_id AND status = 'confirmed') as upcoming_bookings,
-            (SELECT COUNT(*) FROM bookings WHERE player_id = :user_id AND status = 'completed') as completed_bookings,
-            (SELECT IFNULL(SUM(total_price), 0) FROM bookings WHERE player_id = :user_id AND payment_status = 'paid') as total_spent";
+            (SELECT COUNT(*) FROM bookings WHERE player_id = :user_id1) as total_bookings,
+            (SELECT COUNT(*) FROM bookings WHERE player_id = :user_id2 AND status = 'confirmed') as upcoming_bookings,
+            (SELECT COUNT(*) FROM bookings WHERE player_id = :user_id3 AND status = 'completed') as completed_bookings,
+            (SELECT IFNULL(SUM(total_price), 0) FROM bookings WHERE player_id = :user_id4 AND payment_status = 'paid') as total_spent";
         
         $stats_stmt = $db->prepare($stats_query);
-        $stats_stmt->bindParam(':user_id', $user_id);
+        $stats_stmt->bindParam(':user_id1', $user_id);
+        $stats_stmt->bindParam(':user_id2', $user_id);
+        $stats_stmt->bindParam(':user_id3', $user_id);
+        $stats_stmt->bindParam(':user_id4', $user_id);
         $stats_stmt->execute();
         $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
         
@@ -127,6 +135,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $upcoming_stmt->execute();
         $upcoming_bookings = $upcoming_stmt->fetchAll(PDO::FETCH_ASSOC);
         
+        foreach ($upcoming_bookings as &$ub) { unset($ub['payment_proof_path']); } // internal path stays private
+        unset($ub);
+
         $response['success'] = true;
         $response['data'] = [
             'stats' => $stats,

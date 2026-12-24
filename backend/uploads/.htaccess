@@ -1,0 +1,19 @@
+# SECURITY: Block direct execution of PHP files inside the uploads directory.
+# Even if a malicious file is uploaded with a .php extension, Apache will refuse to run it.
+
+<FilesMatch "\.php$">
+    Require all denied
+</FilesMatch>
+
+# Also block other potentially dangerous file types
+<FilesMatch "\.(phtml|php3|php4|php5|php7|phar|cgi|pl|py|rb|sh|shtml)$">
+    Require all denied
+</FilesMatch>
+
+# Prevent directory listing
+Options -Indexes
+
+# Set correct MIME types for images to prevent MIME sniffing
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

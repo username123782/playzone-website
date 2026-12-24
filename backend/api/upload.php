@@ -1,23 +1,15 @@
 <?php
 header("Content-Type: application/json");
-if (isset($_SERVER['HTTP_ORIGIN'])) {
-    $origin = $_SERVER['HTTP_ORIGIN'];
-    header("Access-Control-Allow-Origin: " . $origin);
-} else {
-    header("Access-Control-Allow-Origin: http://localhost");
-}
-header("Access-Control-Allow-Methods: POST, GET, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
-header("Access-Control-Allow-Credentials: true");
 
-// Handle preflight
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit();
-}
+// SECURITY FIX: Use allowlist-based CORS instead of reflecting any origin
+require_once '../includes/cors.php';
+applyCorsHeaders(['GET', 'POST', 'OPTIONS']);
 
 require_once '../config/database.php';
 require_once '../includes/session.php';
+require_once '../includes/validation.php';
+require_once '../includes/utils.php';
+
 
 $response = [
     'success' => false,
@@ -79,7 +71,11 @@ if ($check_stmt->rowCount() === 0) {
 
 // Validate file type
 $allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-if (!in_array($file['type'], $allowed_types)) {
+
+// SECURITY FIX: Use server-side MIME detection instead of trusting client-provided $_FILES['type']
+$actual_mime = mime_content_type($file['tmp_name']);
+
+if (!in_array($actual_mime, $allowed_types)) {
     $response['message'] = "Invalid file type. Only JPG, PNG, GIF, and WebP are allowed";
     http_response_code(400);
     echo json_encode($response);
@@ -98,6 +94,7 @@ if ($file['size'] > $max_size) {
 // Create uploads directory if it doesn't exist
 $uploads_dir = '../uploads/field_images/';
 if (!is_dir($uploads_dir)) {
+    // SECURITY FIX: use 0755 instead of 0777
     mkdir($uploads_dir, 0755, true);
 }
 
@@ -155,8 +152,8 @@ if (move_uploaded_file($file['tmp_name'], $file_path)) {
     } catch (PDOException $e) {
         error_log("Image upload EXCEPTION: " . $e->getMessage());
         
-        $response['message'] = "Database error: " . $e->getMessage();
-        $response['error_details'] = $e->getTrace();
+        // SECURITY FIX: Never expose DB exceptions directly to the client
+        $response['message'] = "Database error occurred while saving the photo.";
         // Delete the uploaded file if database error occurs
         if (file_exists($file_path)) {
             unlink($file_path);

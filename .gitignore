@@ -1,0 +1,11 @@
+.env
+.env.*
+backend/logs/*.log
+backend/private/payments/*
+!backend/private/payments/.gitkeep
+backend/private/sessions/*
+!backend/private/sessions/.gitkeep
+backend/private/verification/*
+!backend/private/verification/.gitkeep
+backend/uploads/field_images/*
+!backend/uploads/field_images/.gitkeep

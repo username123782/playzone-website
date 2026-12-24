@@ -1,17 +1,12 @@
-# CORS settings for local development
-# Place this file in the backend/ folder to enable cross-origin requests
-
-<IfModule mod_headers.c>
-    Header always set Access-Control-Allow-Origin "*"
-    Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
-    Header always set Access-Control-Allow-Headers "Content-Type, Authorization"
-    Header always set Access-Control-Allow-Credentials "true"
-    Header always set Access-Control-Max-Age "86400"
-</IfModule>
-
-# Optional: ensure OPTIONS requests return 200 (may depend on server config)
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteCond %{REQUEST_METHOD} =OPTIONS
-    RewriteRule ^ - [R=200,L]
-</IfModule>
+# CORS is handled entirely at the PHP layer now — see includes/cors.php.
+#
+# BUG FIX: this file used to also set CORS headers via Apache's mod_headers,
+# unconditionally sending "Access-Control-Allow-Origin: *" together with
+# "Access-Control-Allow-Credentials: true". That combination is invalid per
+# the CORS spec — browsers refuse it for any request that carries cookies —
+# and because "Header always set" runs after PHP generates its response, it
+# silently overwrote the specific-origin allowlist that includes/cors.php
+# computes per-request, on every endpoint. Every API file now calls
+# applyCorsHeaders() itself, so nothing further is needed here. If you add a
+# new endpoint, require includes/cors.php and call applyCorsHeaders() rather
+# than re-adding headers here.

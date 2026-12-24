@@ -209,6 +209,7 @@ p {
     z-index: var(--z-sticky);
     background-color: var(--background-color);
     box-shadow: var(--shadow-sm);
+    -webkit-backdrop-filter: blur(10px); /* Safari / iOS < 18 */
     backdrop-filter: blur(10px);
 }
 
@@ -216,9 +217,15 @@ p {
     padding: var(--spacing-md) 0;
 }
 
+.navbar>.container {
+    display: flex;
+    align-items: center;
+}
+
 /* Descendant Selector - Navbar brand */
 .navbar-brand {
     display: flex;
+    flex-shrink: 0;
     justify-content: space-between;
     align-items: center;
 }
@@ -268,10 +275,54 @@ p {
 
 .navbar-nav {
     display: flex;
+    align-items: center;
+    height: 40px;
+    padding: 0;
+    list-style: none;
     margin-left: var(--spacing-2xl);
 }
 
+.navbar-nav>.nav-item::marker {
+    content: "";
+}
+
+.navbar-nav>.nav-item {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    flex: 0 0 auto;
+    height: 40px;
+    margin-right: var(--spacing-xl);
+    margin-bottom: 0;
+    padding: 0;
+    list-style: none !important;
+    list-style-type: none !important;
+}
+
+.navbar-nav>.nav-item::before {
+    display: none !important;
+    content: none !important;
+}
+
+.navbar-nav>.nav-item::marker {
+    display: none !important;
+    content: "" !important;
+}
+
+.navbar-nav>.nav-item>.nav-link {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    flex: 0 0 auto;
+    height: 40px;
+    line-height: 40px;
+    padding: 0;
+    white-space: nowrap;
+}
+
 .nav-item {
+    display: flex;
+    align-items: center;
     margin-right: var(--spacing-xl);
 }
 
@@ -292,6 +343,9 @@ p {
 }
 
 .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
     position: relative;
     padding: var(--spacing-sm) 0;
     font-weight: 500;
@@ -841,6 +895,12 @@ p {
     margin-bottom: var(--spacing-sm);
     font-weight: 500;
     color: var(--text-color);
+}
+
+.form-help {
+    margin-top: var(--spacing-sm);
+    color: var(--text-muted);
+    font-size: 0.9rem;
 }
 
 .form-input,
@@ -1765,3 +1825,446 @@ p {
     padding: var(--spacing-xs) var(--spacing-sm);
     font-size: var(--font-size-sm);
 }
+
+/* ===== AMENITIES & REVIEWS ===== */
+.field-amenities-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.amenity-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-md);
+    background-color: var(--background-alt);
+    border-radius: var(--border-radius);
+    color: var(--text-color);
+    font-size: var(--font-size-sm);
+    transition: var(--transition);
+}
+
+.amenity-item:hover {
+    background-color: var(--primary-light);
+    color: var(--primary-color);
+}
+
+.amenity-icon {
+    color: var(--primary-color);
+}
+
+/* Reviews Wrapper */
+.field-reviews-section {
+    padding-top: var(--spacing-lg);
+    border-top: 1px solid var(--border-light);
+    margin-top: var(--spacing-xl);
+}
+
+.reviews-list {
+    margin-top: var(--spacing-md);
+}
+
+.review-card {
+    background: var(--background-color);
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius);
+    padding: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+    box-shadow: var(--shadow-sm);
+}
+
+.review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-xs);
+}
+
+.review-author {
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.review-date {
+    font-size: var(--font-size-xs);
+    color: var(--text-light);
+}
+
+.review-rating {
+    margin-bottom: var(--spacing-sm);
+    color: var(--accent-dark);
+    font-size: var(--font-size-sm);
+}
+
+.review-comment {
+    color: var(--text-color);
+    font-size: var(--font-size-base);
+    line-height: 1.5;
+}
+
+/* Review Modal Rating Stars */
+.rating-input {
+    display: flex;
+    gap: var(--spacing-xs);
+    font-size: var(--font-size-xl);
+    color: var(--text-light);
+    cursor: pointer;
+}
+
+.rating-input .rating-star.active,
+.rating-input .rating-star:hover {
+    color: var(--accent-color);
+    font-weight: 900;
+}
+
+/* ===== BOOKINGS TABLE (single, consolidated block) ===== */
+/* Class selector - scroll wrapper keeps wide tables usable on phones */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-top: var(--spacing-lg);
+}
+
+.bookings-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: var(--spacing-md) 0 var(--spacing-xl);
+    background: var(--background-color);
+    box-shadow: var(--shadow-sm);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+}
+
+/* Combinator: header + body cells share spacing */
+.bookings-table th,
+.bookings-table td {
+    padding: var(--spacing-md);
+    text-align: left;
+}
+
+.bookings-table th {
+    background-color: var(--background-alt);
+    font-weight: 600;
+    color: var(--text-color);
+    border-bottom: 2px solid var(--border-color);
+}
+
+.bookings-table td {
+    border-bottom: 1px solid var(--border-light);
+}
+
+.bookings-table tbody tr:hover {
+    background-color: var(--background-alt);
+}
+
+/* Status badges: booking status AND payment-proof status share these colours */
+.status-badge {
+    display: inline-block;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.status-pending {
+    background-color: #fff3cd;
+    color: #856404;
+}
+
+.status-confirmed {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.status-cancelled {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+.status-completed {
+    background-color: #cce5ff;
+    color: #004085;
+}
+
+/* Owner payment-review controls inside the bookings table */
+.booking-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.proof-link {
+    display: inline-block;
+    margin-top: var(--spacing-xs);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.proof-link:hover {
+    text-decoration: underline;
+}
+
+.btn-cancel-booking {
+    white-space: nowrap;
+}
+
+.text-muted {
+    color: var(--text-light);
+    font-style: italic;
+}
+
+.no-bookings {
+    text-align: center;
+    padding: var(--spacing-2xl);
+    color: var(--text-light);
+}
+
+/* Review Author Info */
+.review-author-info {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.review-rating-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    background-color: var(--accent-color);
+    color: white;
+    padding: 2px var(--spacing-xs);
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+}
+
+.payment-method-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    background-color: var(--primary-light);
+    color: var(--primary-color);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    margin-right: var(--spacing-xs);
+    margin-bottom: var(--spacing-xs);
+    border: 1px solid var(--primary-color);
+}
+
+.payment-method-badge i {
+    font-size: var(--font-size-xs);
+}
+
+.checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-md);
+    padding: var(--spacing-sm);
+    background: var(--background-alt);
+    border-radius: var(--border-radius);
+    border: 1px solid var(--border-color);
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.checkbox-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+.existing-images-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: var(--spacing-sm);
+    margin-top: var(--spacing-xs);
+}
+
+.edit-image-preview {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: var(--border-radius-sm);
+    overflow: hidden;
+}
+
+.edit-image-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.btn-remove-img {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: rgba(220, 53, 69, 0.9);
+    color: white;
+    border: none;
+    border-radius: var(--border-radius-sm);
+    padding: 2px 5px;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+/* ===== UTILITIES ADDED FOR SEPARATION OF CONTENT AND STYLE ===== */
+/* Replaces inline style="display:none" in the HTML. JavaScript still reveals an
+   element by setting element.style.display, which overrides this class. */
+.is-hidden {
+    display: none;
+}
+
+.noscript-message {
+    padding: var(--spacing-md);
+    text-align: center;
+    background: #fff3cd;
+    color: #856404;
+}
+
+/* Static pages (about.html / contact.html) */
+.static-page {
+    padding: var(--spacing-3xl) 0;
+}
+
+.static-page .lead {
+    max-width: 720px;
+    margin-bottom: var(--spacing-xl);
+    color: var(--text-light);
+    font-size: var(--font-size-lg);
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--spacing-lg);
+    margin-bottom: var(--spacing-2xl);
+}
+
+.info-card {
+    padding: var(--spacing-lg);
+    background: var(--background-color);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.info-card h3 {
+    margin-bottom: var(--spacing-sm);
+    color: var(--primary-color);
+}
+
+.steps-list {
+    max-width: 720px;
+    margin: 0 0 var(--spacing-2xl) var(--spacing-lg);
+}
+
+.steps-list li {
+    margin-bottom: var(--spacing-sm);
+}
+
+.faq-item {
+    max-width: 720px;
+    margin-bottom: var(--spacing-md);
+    padding: var(--spacing-md);
+    background: var(--background-color);
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius);
+}
+
+.faq-item summary {
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.faq-item p {
+    margin-top: var(--spacing-sm);
+}
+
+.contact-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-2xl);
+}
+
+.contact-list {
+    list-style: none;
+}
+
+.contact-list li {
+    margin-bottom: var(--spacing-md);
+}
+
+.contact-list i {
+    width: 1.5rem;
+    color: var(--primary-color);
+}
+
+.form-feedback {
+    margin-top: var(--spacing-md);
+    min-height: 1.5em;
+    font-weight: 600;
+}
+
+.form-feedback.is-error {
+    color: #dc3545;
+}
+
+.form-feedback.is-success {
+    color: var(--primary-color);
+}
+
+@media (max-width: 768px) {
+    .contact-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ----- combinator examples (child > and adjacent sibling +) ----- */
+.info-grid > .info-card:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.faq-item + .faq-item {
+    margin-top: var(--spacing-sm);
+}
+
+.steps-list > li::marker {
+    color: var(--primary-color);
+    font-weight: 700;
+}
+
+/* Id selector: the skip link target must not show a focus ring */
+#mainContent:focus {
+    outline: none;
+}
+
+/* Instapay merchant details in the booking form */
+.instapay-info {
+    margin-bottom: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-md);
+    background: var(--background-alt);
+    border-left: 4px solid var(--primary-color);
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-sm);
+}
+
+/* Map and weekly schedule */
+.map-frame { border: 0; border-radius: 8px; }
+.map-frame-tall { min-height: 350px; }
+.schedule-select { max-width: 300px; margin-bottom: 20px; }
+.schedule-day { padding: 15px; margin-bottom: 10px; border-bottom: 1px solid #eee; }
+.schedule-day-name { width: 120px; margin: 0; }
+.schedule-state { margin-left: 10px; }
+.time-inputs.is-closed { display: none; }

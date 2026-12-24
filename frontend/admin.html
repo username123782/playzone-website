@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<!--
+    PlayZone - Admin panel (standalone page).
+    Styles    : css/admin.css
+    Behaviour : js/admin.js
+    An admin signs in here with a normal PlayZone account (role = admin).
+-->
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>PlayZone - Admin</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/admin.css?v=2" />
+</head>
+
+<body>
+    <noscript>
+        <p class="login-hint">The admin panel needs JavaScript. Please enable it in your browser.</p>
+    </noscript>
+
+    <!-- Login screen (shown until an admin session exists) -->
+    <section id="loginScreen" aria-labelledby="loginTitle">
+        <h2 id="loginTitle">PlayZone Admin</h2>
+        <p class="login-hint">Log in with an admin account.</p>
+        <form id="adminLoginForm" novalidate="novalidate">
+            <label for="loginEmail">Email</label>
+            <input id="loginEmail" type="email" autocomplete="username" required="required" />
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" autocomplete="current-password" required="required" />
+            <button type="submit" class="btn-primary">Log in</button>
+        </form>
+        <div id="loginError" role="alert"></div>
+    </section>
+
+    <!-- Admin application (hidden until login succeeds) -->
+    <div id="app" class="is-hidden">
+        <header class="topbar">
+            <h1>PlayZone Admin</h1>
+            <div class="topbar-right">
+                <span class="who" id="whoAmI"></span>
+                <button type="button" class="btn-ghost" id="logoutBtn">Log out</button>
+            </div>
+        </header>
+
+        <main>
+            <!-- Platform statistics (filled by admin.js) -->
+            <div class="stats-grid" id="statsGrid" aria-live="polite"></div>
+
+            <!-- Tab navigation -->
+            <div class="tabs" id="adminTabs" role="tablist">
+                <button type="button" class="tab-btn active" role="tab" data-tab="payments">Pending Payments</button>
+                <button type="button" class="tab-btn" role="tab" data-tab="bookings">All Bookings</button>
+                <button type="button" class="tab-btn" role="tab" data-tab="users">Users</button>
+                <button type="button" class="tab-btn" role="tab" data-tab="fields">Fields</button>
+            </div>
+
+            <!-- Panel: pending Instapay payments -->
+            <section class="panel active" id="panel-payments">
+                <div class="table-wrap">
+                    <table id="paymentsTable">
+                        <thead>
+                            <tr>
+                                <th>Player</th>
+                                <th>Field</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Amount</th>
+                                <th>Proof</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Panel: every booking on the platform -->
+            <section class="panel" id="panel-bookings">
+                <div class="filters">
+                    <label for="bookingStatusFilter" class="filter-label">Status:</label>
+                    <select id="bookingStatusFilter">
+                        <option value="">All</option>
+                        <option value="pending">Pending</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="table-wrap">
+                    <table id="bookingsTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Field</th>
+                                <th>Player</th>
+                                <th>Owner</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Price</th>
+                                <th>Status</th>
+                                <th>Payment</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Panel: user management -->
+            <section class="panel" id="panel-users">
+                <div class="table-wrap">
+                    <table id="usersTable">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Phone</th>
+                                <th>Verification</th>
+                                <th>Status</th>
+                                <th>Joined</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Panel: field management -->
+            <section class="panel" id="panel-fields">
+                <div class="table-wrap">
+                    <table id="fieldsTable">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Owner</th>
+                                <th>Location</th>
+                                <th>Price/hr</th>
+                                <th>Max hours</th>
+                                <th>Available</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast notification (screen-reader friendly) -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="js/admin.js?v=2"></script>
+</body>
+
+</html>

@@ -11,35 +11,6 @@ class Utils {
         return $currency . number_format($amount, 2) . '/hr';
     }
     
-    /**
-     * Generate star rating HTML
-     * @param float $rating
-     * @return string
-     */
-    public static function generateStarRating($rating) {
-        $fullStars = floor($rating);
-        $hasHalfStar = ($rating - $fullStars) >= 0.5;
-        $emptyStars = 5 - ceil($rating);
-        
-        $stars = '';
-        
-        // Full stars
-        for ($i = 0; $i < $fullStars; $i++) {
-            $stars .= '<i class="fas fa-star"></i>';
-        }
-        
-        // Half star
-        if ($hasHalfStar) {
-            $stars .= '<i class="fas fa-star-half-alt"></i>';
-        }
-        
-        // Empty stars
-        for ($i = 0; $i < $emptyStars; $i++) {
-            $stars .= '<i class="far fa-star"></i>';
-        }
-        
-        return $stars;
-    }
     
     /**
      * Format date to readable format
@@ -60,148 +31,11 @@ class Utils {
         return date('g:i A', strtotime($time));
     }
     
-    /**
-     * Generate time slots for a day
-     * @param string $start
-     * @param string $end
-     * @param int $interval
-     * @return array
-     */
-    public static function generateTimeSlots($start = '09:00', $end = '22:00', $interval = 60) {
-        $slots = [];
-        $current = strtotime($start);
-        $endTime = strtotime($end);
-        
-        while ($current <= $endTime) {
-            $slot = date('H:i', $current);
-            $slots[] = [
-                'time' => $slot,
-                'display' => date('g:i A', $current),
-                'available' => true
-            ];
-            $current = strtotime('+' . $interval . ' minutes', $current);
-        }
-        
-        return $slots;
-    }
     
-    /**
-     * Calculate price based on hours and rate
-     * @param float $hours
-     * @param float $ratePerHour
-     * @return float
-     */
-    public static function calculateTotalPrice($hours, $ratePerHour) {
-        return $hours * $ratePerHour;
-    }
     
-    /**
-     * Generate pagination data
-     * @param int $totalItems
-     * @param int $currentPage
-     * @param int $perPage
-     * @return array
-     */
-    public static function generatePagination($totalItems, $currentPage, $perPage) {
-        $totalPages = ceil($totalItems / $perPage);
-        
-        return [
-            'current_page' => $currentPage,
-            'per_page' => $perPage,
-            'total_items' => $totalItems,
-            'total_pages' => $totalPages,
-            'has_previous' => $currentPage > 1,
-            'has_next' => $currentPage < $totalPages,
-            'previous_page' => max(1, $currentPage - 1),
-            'next_page' => min($totalPages, $currentPage + 1)
-        ];
-    }
     
-    /**
-     * Generate random string for tokens or IDs
-     * @param int $length
-     * @return string
-     */
-    public static function generateRandomString($length = 10) {
-        $characters = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-        $randomString = '';
-        
-        for ($i = 0; $i < $length; $i++) {
-            $randomString .= $characters[rand(0, strlen($characters) - 1)];
-        }
-        
-        return $randomString;
-    }
     
-    /**
-     * Upload image and return path
-     * @param array $file
-     * @param string $targetDir
-     * @return array
-     */
-    public static function uploadImage($file, $targetDir = '../uploads/') {
-        $response = [
-            'success' => false,
-            'message' => '',
-            'path' => ''
-        ];
-        
-        // Check if file was uploaded
-        if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
-            $response['message'] = 'File upload failed';
-            return $response;
-        }
-        
-        // Check file size (max 5MB)
-        $maxSize = 5 * 1024 * 1024;
-        if ($file['size'] > $maxSize) {
-            $response['message'] = 'File is too large (max 5MB)';
-            return $response;
-        }
-        
-        // Check file type
-        $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-        $fileType = mime_content_type($file['tmp_name']);
-        
-        if (!in_array($fileType, $allowedTypes)) {
-            $response['message'] = 'Invalid file type. Only JPG, PNG, GIF, and WebP are allowed';
-            return $response;
-        }
-        
-        // Create directory if it doesn't exist
-        if (!file_exists($targetDir)) {
-            mkdir($targetDir, 0777, true);
-        }
-        
-        // Generate unique filename
-        $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-        $filename = uniqid() . '_' . time() . '.' . $extension;
-        $targetPath = $targetDir . $filename;
-        
-        // Move uploaded file
-        if (move_uploaded_file($file['tmp_name'], $targetPath)) {
-            $response['success'] = true;
-            $response['message'] = 'File uploaded successfully';
-            $response['path'] = $filename;
-            $response['full_path'] = $targetPath;
-        } else {
-            $response['message'] = 'Failed to move uploaded file';
-        }
-        
-        return $response;
-    }
     
-    /**
-     * Delete file
-     * @param string $filepath
-     * @return bool
-     */
-    public static function deleteFile($filepath) {
-        if (file_exists($filepath)) {
-            return unlink($filepath);
-        }
-        return false;
-    }
     
     /**
      * Send email
@@ -224,7 +58,118 @@ class Utils {
             $headersString .= "$key: $value\r\n";
         }
         
-        return mail($to, $subject, $message, $headersString);
+        // BUG FIX: this returned mail()'s result but never logged a failure,
+        // so a silently-broken mail transport (the default on most local dev
+        // setups — XAMPP/`php -S` don't configure one out of the box) looked
+        // identical to success. Note: actual delivery still needs a real
+        // mail transport (local MTA, or SMTP/API creds via something like
+        // PHPMailer) configured on the server — this call is correct but
+        // can't invent a working mail server that isn't there.
+        $ok = @mail($to, $subject, $message, $headersString);
+        if (!$ok) {
+            self::logActivity("mail() failed sending to {$to} (subject: {$subject}) — no working mail transport configured on this server", 'ERROR');
+        }
+        return $ok;
+    }
+
+    /**
+     * SMS is not something PHP can send on its own — there's no free,
+     * built-in equivalent to mail(). This is a generic HTTP-gateway hook,
+     * OFF by default. Fill in a real provider's endpoint/key (Twilio,
+     * Vonage, a local Egyptian SMS aggregator, etc.) and flip SMS_ENABLED
+     * to actually send anything; until then this safely no-ops and logs.
+     */
+    const SMS_ENABLED = false;
+    const SMS_API_URL = '';
+    const SMS_API_KEY = '';
+    const SMS_SENDER_NAME = 'PlayZone';
+
+    public static function sendSms($toPhone, $message) {
+        if (!self::SMS_ENABLED || self::SMS_API_URL === '' || self::SMS_API_KEY === '') {
+            self::logActivity("sendSms skipped for {$toPhone} — no SMS gateway configured (set SMS_ENABLED/SMS_API_URL/SMS_API_KEY in utils.php). Nothing was actually sent.", 'INFO');
+            return false;
+        }
+        try {
+            $ch = curl_init(self::SMS_API_URL);
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Authorization: Bearer ' . self::SMS_API_KEY,
+                'Content-Type: application/json'
+            ]);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
+                'to' => $toPhone,
+                'sender' => self::SMS_SENDER_NAME,
+                'message' => $message
+            ]));
+            curl_exec($ch);
+            $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $curlError = curl_error($ch);
+            curl_close($ch);
+            if ($curlError) {
+                self::logActivity("sendSms curl error for {$toPhone}: {$curlError}", 'ERROR');
+                return false;
+            }
+            return $status >= 200 && $status < 300;
+        } catch (Throwable $e) {
+            self::logActivity("sendSms failed for {$toPhone}: " . $e->getMessage(), 'ERROR');
+            return false;
+        }
+    }
+
+    /**
+     * Send the payment-confirmed notification (email + SMS) for a booking.
+     * Call this the moment a booking's payment_status actually becomes
+     * 'paid' — wires up generateBookingEmail(), which existed but was never
+     * actually called anywhere in the codebase. Best-effort: wrapped so a
+     * notification failure never breaks the request that triggered it.
+     */
+    public static function sendPaymentConfirmation($db, $booking_id) {
+        try {
+            $query = "SELECT b.id, b.booking_date, b.start_time, b.end_time, b.duration_hours, b.total_price,
+                             f.name AS field_name, f.location,
+                             u.full_name AS player_name, u.email AS player_email, u.phone AS player_phone
+                      FROM bookings b
+                      JOIN fields f ON b.field_id = f.id
+                      JOIN users u ON b.player_id = u.id
+                      WHERE b.id = :booking_id";
+            $stmt = $db->prepare($query);
+            $stmt->bindParam(':booking_id', $booking_id);
+            $stmt->execute();
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row) {
+                self::logActivity("sendPaymentConfirmation: booking {$booking_id} not found", 'ERROR');
+                return;
+            }
+
+            $bookingData = [
+                'customer_name' => $row['player_name'],
+                'field_name' => $row['field_name'],
+                'location' => $row['location'],
+                'date' => $row['booking_date'],
+                'start_time' => $row['start_time'],
+                'end_time' => $row['end_time'],
+                'duration' => $row['duration_hours'],
+                'total_price' => $row['total_price'],
+                'booking_id' => $row['id'],
+            ];
+
+            if (!empty($row['player_email'])) {
+                self::sendEmail($row['player_email'], 'Your PlayZone payment is confirmed', self::generateBookingEmail($bookingData));
+            }
+            if (!empty($row['player_phone'])) {
+                $smsText = sprintf(
+                    "PlayZone: payment confirmed for %s on %s %s-%s. Total: %s EGP. Booking #%s",
+                    $row['field_name'], $row['booking_date'],
+                    substr($row['start_time'], 0, 5), substr($row['end_time'], 0, 5),
+                    $row['total_price'], $row['id']
+                );
+                self::sendSms($row['player_phone'], $smsText);
+            }
+        } catch (Throwable $e) {
+            self::logActivity("sendPaymentConfirmation failed for booking {$booking_id}: " . $e->getMessage(), 'ERROR');
+        }
     }
     
     /**
@@ -283,38 +228,7 @@ class Utils {
         return $html;
     }
     
-    /**
-     * Generate password reset token
-     * @return string
-     */
-    public static function generatePasswordResetToken() {
-        return bin2hex(random_bytes(32));
-    }
     
-    /**
-     * Get distance between two coordinates (in km)
-     * @param float $lat1
-     * @param float $lon1
-     * @param float $lat2
-     * @param float $lon2
-     * @return float
-     */
-    public static function calculateDistance($lat1, $lon1, $lat2, $lon2) {
-        $earthRadius = 6371; // Earth's radius in km
-        
-        $lat1 = deg2rad($lat1);
-        $lon1 = deg2rad($lon1);
-        $lat2 = deg2rad($lat2);
-        $lon2 = deg2rad($lon2);
-        
-        $latDelta = $lat2 - $lat1;
-        $lonDelta = $lon2 - $lon1;
-        
-        $angle = 2 * asin(sqrt(pow(sin($latDelta / 2), 2) +
-            cos($lat1) * cos($lat2) * pow(sin($lonDelta / 2), 2)));
-        
-        return $angle * $earthRadius;
-    }
     
     /**
      * Sanitize array data
@@ -342,8 +256,9 @@ class Utils {
         $logDir = '../logs/';
         $logFile = $logDir . 'activity_' . date('Y-m-d') . '.log';
         
+        // SECURITY FIX: 0755 instead of 0777
         if (!file_exists($logDir)) {
-            mkdir($logDir, 0777, true);
+            mkdir($logDir, 0755, true);
         }
         
         $timestamp = date('Y-m-d H:i:s');
@@ -352,65 +267,7 @@ class Utils {
         file_put_contents($logFile, $logMessage, FILE_APPEND | LOCK_EX);
     }
     
-    /**
-     * Check if user has required role
-     * @param string $requiredRole
-     * @param string $userRole
-     * @return bool
-     */
-    public static function checkUserRole($requiredRole, $userRole) {
-        $roleHierarchy = [
-            'admin' => ['admin', 'owner', 'player'],
-            'owner' => ['owner', 'player'],
-            'player' => ['player']
-        ];
-        
-        if (!isset($roleHierarchy[$requiredRole])) {
-            return false;
-        }
-        
-        return in_array($userRole, $roleHierarchy[$requiredRole]);
-    }
     
-    /**
-     * Generate CSV from data
-     * @param array $data
-     * @param array $headers
-     * @return string
-     */
-    public static function generateCSV($data, $headers = []) {
-        $output = fopen('php://temp', 'w');
-        
-        if (!empty($headers)) {
-            fputcsv($output, $headers);
-        }
-        
-        foreach ($data as $row) {
-            fputcsv($output, $row);
-        }
-        
-        rewind($output);
-        $csv = stream_get_contents($output);
-        fclose($output);
-        
-        return $csv;
-    }
     
-    /**
-     * Generate QR code data for booking
-     * @param array $bookingData
-     * @return string
-     */
-    public static function generateQRCodeData($bookingData) {
-        $data = [
-            'booking_id' => $bookingData['id'],
-            'field_name' => $bookingData['field_name'],
-            'date' => $bookingData['date'],
-            'time' => $bookingData['time'],
-            'customer' => $bookingData['customer_name']
-        ];
-        
-        return 'PLAYZONE:' . base64_encode(json_encode($data));
-    }
 }
 ?>

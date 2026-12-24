@@ -1,0 +1,135 @@
+/* ==========================================================================
+   PlayZone - Admin panel styles (admin.html)
+   Separated from the HTML; colour tokens mirror css/styles.css so both
+   interfaces share one visual identity.
+   ========================================================================== */
+
+:root {
+  --primary-color: #1e7e34;
+  --primary-dark: #1a6c2d;
+  --primary-light: #e8f5e8;
+  --accent-color: #ffc107;
+  --accent-dark: #e6ac00;
+  --text-color: #333333;
+  --text-light: #6c757d;
+  --border-color: #dee2e6;
+  --border-light: #e9ecef;
+  --background-alt: #f8f9fa;
+  --danger: #dc3545;
+  --danger-dark: #b02a37;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--background-alt);
+  color: var(--text-color);
+}
+header.topbar {
+  background: var(--primary-color);
+  color: white;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header.topbar h1 { margin: 0; font-size: 1.3rem; font-weight: 600; }
+header.topbar .who { font-size: 0.85rem; opacity: 0.9; }
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.btn-primary { background: var(--primary-color); color: white; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: var(--danger-dark); }
+.btn-outline { background: white; border: 1px solid var(--border-color); color: var(--text-color); }
+.btn-outline:hover { background: var(--background-alt); }
+.btn-ghost { background: transparent; color: white; border: 1px solid rgba(255,255,255,0.5); }
+
+#loginScreen {
+  max-width: 380px;
+  margin: 12vh auto;
+  background: white;
+  padding: 32px;
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+#loginScreen h2 { margin-top: 0; color: var(--primary-color); }
+#loginScreen label { display: block; margin: 12px 0 4px; font-size: 0.85rem; color: var(--text-light); }
+#loginScreen input {
+  width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.95rem;
+}
+#loginScreen button { width: 100%; margin-top: 18px; padding: 11px; }
+#loginError { color: var(--danger); font-size: 0.85rem; margin-top: 10px; min-height: 1em; }
+
+main { padding: 24px; max-width: 1100px; margin: 0 auto; }
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: white; border-radius: 10px; padding: 16px 18px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.stat-card .value { font-size: 1.6rem; font-weight: 700; color: var(--primary-color); }
+.stat-card .label { font-size: 0.8rem; color: var(--text-light); margin-top: 2px; }
+.stat-card.alert .value { color: var(--accent-dark); }
+
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border-color); margin-bottom: 18px; flex-wrap: wrap; }
+.tab-btn {
+  background: none; border: none; padding: 10px 18px; font-weight: 600; color: var(--text-light);
+  border-bottom: 3px solid transparent; border-radius: 0;
+}
+.tab-btn.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+th, td { text-align: left; padding: 10px 12px; font-size: 0.87rem; border-bottom: 1px solid var(--border-light); }
+th { background: var(--primary-light); color: var(--primary-dark); font-weight: 600; }
+tr:last-child td { border-bottom: none; }
+
+.badge { display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+.badge-pending { background: #fff3cd; color: #856404; }
+.badge-confirmed, .badge-approved, .badge-paid, .badge-success { background: #d4edda; color: #155724; }
+.badge-cancelled, .badge-rejected, .badge-failed { background: #f8d7da; color: #721c24; }
+.badge-completed { background: #d1ecf1; color: #0c5460; }
+.badge-active { background: #d4edda; color: #155724; }
+.badge-inactive { background: #e2e3e5; color: #383d41; }
+
+.filters { margin-bottom: 12px; display: flex; gap: 8px; align-items: center; }
+.filters select { padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border-color); }
+.table-wrap { overflow-x: auto; }
+.empty-note { color: var(--text-light); padding: 20px; text-align: center; }
+.proof-link { color: var(--primary-color); font-weight: 600; text-decoration: none; }
+.proof-link:hover { text-decoration: underline; }
+.row-actions { display: flex; gap: 6px; }
+.toast {
+  position: fixed; bottom: 20px; right: 20px; background: var(--text-color); color: white;
+  padding: 12px 18px; border-radius: 8px; font-size: 0.9rem; opacity: 0; transform: translateY(10px);
+  transition: all 0.25s; pointer-events: none; z-index: 999;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ----- classes that replace former inline style="" attributes ----- */
+.is-hidden { display: none; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.login-hint { color: var(--text-light); font-size: 0.85rem; }
+.filter-label { font-size: 0.85rem; color: var(--text-light); }
+.muted-small { color: var(--text-light); font-size: 0.8rem; }
+
+/* ----- small screens ----- */
+@media (max-width: 576px) {
+  header.topbar { flex-direction: column; align-items: flex-start; gap: 8px; }
+  main { padding: 14px; }
+  #loginScreen { margin: 6vh 14px; }
+}
+

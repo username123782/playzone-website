@@ -1,20 +1,15 @@
 <?php
+/**
+ * fields.php - football / padel fields
+ *
+ *   GET  fields.php                 list with filters, sorting, pagination
+ *   GET  fields.php?id=N            one field with images, amenities, rating
+ *   POST fields.php {action: create | edit | delete | delete_image}   (owner or admin)
+ */
 header("Content-Type: application/json");
-if (isset($_SERVER['HTTP_ORIGIN'])) {
-    $origin = $_SERVER['HTTP_ORIGIN'];
-    header("Access-Control-Allow-Origin: " . $origin);
-} else {
-    header("Access-Control-Allow-Origin: http://localhost");
-}
-header("Access-Control-Allow-Methods: POST, GET, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
-header("Access-Control-Allow-Credentials: true");
 
-// Handle preflight
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit();
-}
+require_once '../includes/cors.php';
+applyCorsHeaders(['GET', 'POST', 'OPTIONS']);
 
 require_once '../config/database.php';
 require_once '../includes/session.php';
@@ -23,415 +18,406 @@ require_once '../includes/validation.php';
 $database = new Database();
 $db = $database->getConnection();
 
-$response = array();
-
-// Check session timeout
 Session::checkSessionTimeout();
 
-if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    // Get fields with filters
-    $location = isset($_GET['location']) ? Validation::sanitizeInput($_GET['location']) : null;
-    $min_price = isset($_GET['min_price']) ? floatval($_GET['min_price']) : null;
-    $max_price = isset($_GET['max_price']) ? floatval($_GET['max_price']) : null;
-    $date = isset($_GET['date']) ? Validation::sanitizeInput($_GET['date']) : null;
-    $featured = isset($_GET['featured']) ? boolval($_GET['featured']) : null;
-    $limit = isset($_GET['limit']) ? intval($_GET['limit']) : 10;
-    $page = isset($_GET['page']) ? intval($_GET['page']) : 1;
-    $offset = ($page - 1) * $limit;
-    
-    if (isset($_GET['id'])) {
-        $field_id = intval($_GET['id']);
-        $query = "SELECT f.*, u.full_name as owner_name 
-                  FROM fields f 
-                  JOIN users u ON f.owner_id = u.id 
-                  WHERE f.id = :id";
-        $stmt = $db->prepare($query);
-        $stmt->bindParam(':id', $field_id);
-        $stmt->execute();
-        $field = $stmt->fetch(PDO::FETCH_ASSOC);
-        
-        if ($field) {
-            // Get images for this field
-            $img_query = "SELECT image_url FROM field_images WHERE field_id = :field_id ORDER BY id DESC";
-            $img_stmt = $db->prepare($img_query);
-            $img_stmt->bindParam(':field_id', $field_id);
-            $img_stmt->execute();
-            $images = $img_stmt->fetchAll(PDO::FETCH_COLUMN, 0);
-            
-            // Format image URLs
-            $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            $host = $_SERVER['HTTP_HOST'];
-            $baseUrl = $protocol . '://' . $host . '/playzone/backend/';
-            
-            $field['images'] = array_map(function($img) use ($baseUrl) {
-                if (preg_match('#^https?://#i', $img)) return $img;
-                return $baseUrl . ltrim($img, '/');
-            }, $images);
-            
-            $response['success'] = true;
-            $response['data'] = $field;
-        } else {
-            $response['success'] = false;
-            $response['message'] = "Field not found";
-        }
-        echo json_encode($response);
-        exit;
-    }
+const FIELD_PAYMENT_METHODS = ['cash', 'card', 'visa', 'fawry', 'instapay', 'bank_transfer', 'wallet'];
+const FIELD_SPORTS = ['football', 'padel'];
 
-    $query = "SELECT f.*, u.full_name as owner_name 
-              FROM fields f 
-              JOIN users u ON f.owner_id = u.id 
-              WHERE f.is_available = 1";
-    
-    $params = array();
-    
-    if ($location) {
-        $query .= " AND f.location LIKE :location";
-        $params[':location'] = "%$location%";
-    }
-    
-    if ($min_price !== null) {
-        $query .= " AND f.price_per_hour >= :min_price";
-        $params[':min_price'] = $min_price;
-    }
-    
-    if ($max_price !== null) {
-        $query .= " AND f.price_per_hour <= :max_price";
-        $params[':max_price'] = $max_price;
-    }
-    
-    if ($featured !== null) {
-        $query .= " AND f.is_featured = :featured";
-        $params[':featured'] = $featured;
-    }
-    
-    // Sorting
-    $sort_by = isset($_GET['sort_by']) ? $_GET['sort_by'] : 'name';
-    $order = isset($_GET['order']) ? strtoupper($_GET['order']) : 'ASC';
-    $allowed_sort = ['name', 'price_per_hour', 'rating', 'created_at'];
-    $allowed_order = ['ASC', 'DESC'];
-    
-    if (in_array($sort_by, $allowed_sort) && in_array($order, $allowed_order)) {
-        $query .= " ORDER BY $sort_by $order";
-    }
-    
-    // Pagination
-    $count_query = "SELECT COUNT(*) as total FROM fields f WHERE f.is_available = 1";
-    if ($location) {
-        $count_query .= " AND f.location LIKE '%$location%'";
-    }
-    
-    $count_stmt = $db->prepare($count_query);
-    $count_stmt->execute();
-    $total_rows = $count_stmt->fetch(PDO::FETCH_ASSOC)['total'];
-    $total_pages = ceil($total_rows / $limit);
-    
-    $query .= " LIMIT :limit OFFSET :offset";
-    $params[':limit'] = $limit;
-    $params[':offset'] = $offset;
-    
-    $stmt = $db->prepare($query);
-    
-    foreach ($params as $key => $value) {
-        if (is_int($value)) {
-            $stmt->bindValue($key, $value, PDO::PARAM_INT);
-        } else {
-            $stmt->bindValue($key, $value);
-        }
-    }
-    
-    $stmt->execute();
-    $fields = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
-    // Get images for each field
-    foreach ($fields as &$field) {
-        $img_query = "SELECT image_url FROM field_images WHERE field_id = :field_id ORDER BY id DESC";
-        $img_stmt = $db->prepare($img_query);
-        $img_stmt->bindParam(':field_id', $field['id']);
-        $img_stmt->execute();
-        $images = $img_stmt->fetchAll(PDO::FETCH_COLUMN, 0);
-
-        // Simple, robust URL construction for XAMPP
-        // We know the structure is /playzone/backend/
-        $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $host = $_SERVER['HTTP_HOST'];
-        
-        // Define the fixed backend base URL
-        $baseUrl = $protocol . '://' . $host . '/playzone/backend/';
-
-        $field['images'] = array_map(function($img) use ($baseUrl) {
-            if (preg_match('#^https?://#i', $img)) return $img;
-            
-            // Clean the path (remove leading slash or 'uploads/' duplication)
-            $cleanImg = ltrim($img, '/');
-            
-            // If stored path already has uploads/, just append to base
-            // DB has: uploads/field_images/2_...
-            // Result: http://localhost/playzone/backend/uploads/field_images/2_...
-            return $baseUrl . $cleanImg;
-        }, $images);
-    }
-    
-    $response['success'] = true;
-    $response['data'] = $fields;
-    $response['pagination'] = [
-        'current_page' => $page,
-        'total_pages' => $total_pages,
-        'total_items' => $total_rows,
-        'items_per_page' => $limit
-    ];
-    
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && Session::isLoggedIn()) {
-    // Allow owners/admins to create, edit, or delete fields via action in JSON
-    $data = json_decode(file_get_contents("php://input"), true);
-
-    $action = isset($data['action']) ? $data['action'] : 'create';
-    $owner_id = Session::getUserId();
-
-    if ($action === 'create') {
-        if (!Session::isOwner() && !Session::isAdmin()) {
-            $response['success'] = false;
-            $response['message'] = "Only owners can add fields";
-            echo json_encode($response);
-            exit;
-        }
-
-        $name = Validation::sanitizeInput($data['name']);
-        $description = Validation::sanitizeInput($data['description']);
-        $location = Validation::sanitizeInput($data['location']);
-        $address = Validation::sanitizeInput($data['address']);
-        $price_per_hour = floatval($data['price_per_hour']);
-        $capacity = Validation::sanitizeInput($data['capacity']);
-        $amenities = isset($data['amenities']) ? json_encode($data['amenities']) : null;
-        $is_featured = isset($data['is_featured']) ? boolval($data['is_featured']) : false;
-
-        if (!Validation::validatePrice($price_per_hour)) {
-            $response['success'] = false;
-            $response['message'] = "Invalid price";
-            echo json_encode($response);
-            exit;
-        }
-
-        $query = "INSERT INTO fields (owner_id, name, description, location, address, 
-                  price_per_hour, capacity, amenities, is_featured) 
-                  VALUES (:owner_id, :name, :description, :location, :address, 
-                  :price_per_hour, :capacity, :amenities, :is_featured)";
-
-        $stmt = $db->prepare($query);
-        $stmt->bindParam(':owner_id', $owner_id);
-        $stmt->bindParam(':name', $name);
-        $stmt->bindParam(':description', $description);
-        $stmt->bindParam(':location', $location);
-        $stmt->bindParam(':address', $address);
-        $stmt->bindParam(':price_per_hour', $price_per_hour);
-        $stmt->bindParam(':capacity', $capacity);
-        $stmt->bindParam(':amenities', $amenities);
-        $stmt->bindParam(':is_featured', $is_featured, PDO::PARAM_BOOL);
-
-        if ($stmt->execute()) {
-            $field_id = $db->lastInsertId();
-            $response['success'] = true;
-            $response['message'] = "Field created successfully";
-            $response['field_id'] = $field_id;
-        } else {
-            $response['success'] = false;
-            $response['message'] = "Failed to create field";
-        }
-
-    } elseif ($action === 'edit') {
-        // Edit an existing field - only owner or admin
-        $field_id = isset($data['field_id']) ? intval($data['field_id']) : 0;
-        if ($field_id <= 0) {
-            $response['success'] = false;
-            $response['message'] = 'Invalid field id';
-            echo json_encode($response);
-            exit;
-        }
-
-        // Verify ownership
-        $check = $db->prepare("SELECT owner_id FROM fields WHERE id = :id");
-        $check->bindParam(':id', $field_id);
-        $check->execute();
-        $row = $check->fetch(PDO::FETCH_ASSOC);
-        if (!$row) {
-            $response['success'] = false;
-            $response['message'] = 'Field not found';
-            echo json_encode($response);
-            exit;
-        }
-        if ($row['owner_id'] != $owner_id && !Session::isAdmin()) {
-            $response['success'] = false;
-            $response['message'] = 'Access denied';
-            echo json_encode($response);
-            exit;
-        }
-
-        $name = Validation::sanitizeInput($data['name'] ?? $row['name']);
-        $description = Validation::sanitizeInput($data['description'] ?? '');
-        $location = Validation::sanitizeInput($data['location'] ?? '');
-        $address = Validation::sanitizeInput($data['address'] ?? '');
-        $price_per_hour = isset($data['price_per_hour']) ? floatval($data['price_per_hour']) : null;
-        $capacity = Validation::sanitizeInput($data['capacity'] ?? null);
-        $amenities = isset($data['amenities']) ? json_encode($data['amenities']) : null;
-        $is_featured = isset($data['is_featured']) ? boolval($data['is_featured']) : null;
-
-        $update_parts = [];
-        $update_params = [':id' => $field_id];
-        if ($name !== null) { $update_parts[] = 'name = :name'; $update_params[':name'] = $name; }
-        if ($description !== null) { $update_parts[] = 'description = :description'; $update_params[':description'] = $description; }
-        if ($location !== null) { $update_parts[] = 'location = :location'; $update_params[':location'] = $location; }
-        if ($address !== null) { $update_parts[] = 'address = :address'; $update_params[':address'] = $address; }
-        if ($price_per_hour !== null) { 
-            if (!Validation::validatePrice($price_per_hour)) {
-                $response['success'] = false;
-                $response['message'] = 'Invalid price';
-                echo json_encode($response);
-                exit;
-            }
-            $update_parts[] = 'price_per_hour = :price_per_hour'; $update_params[':price_per_hour'] = $price_per_hour;
-        }
-        if ($capacity !== null) { $update_parts[] = 'capacity = :capacity'; $update_params[':capacity'] = $capacity; }
-        if ($amenities !== null) { $update_parts[] = 'amenities = :amenities'; $update_params[':amenities'] = $amenities; }
-        if ($is_featured !== null) { $update_parts[] = 'is_featured = :is_featured'; $update_params[':is_featured'] = $is_featured; }
-        
-        // Handle new images if provided in update
-        if (isset($data['new_images']) && is_array($data['new_images'])) {
-            $img_insert = $db->prepare("INSERT INTO field_images (field_id, image_url) VALUES (:field_id, :image_url)");
-            foreach ($data['new_images'] as $img_path) {
-                // Ensure we only save the relative path if full URL is passed
-                $rel_path = str_replace($baseUrl, '', $img_path);
-                // Clean up path if it still has protocol (just in case)
-                if (preg_match('#^https?://#', $rel_path)) {
-                    // This case shouldn't happen if frontend sends relative, but being safe
-                    // Try to extract from uploads/ if present
-                    if (strpos($rel_path, 'uploads/') !== false) {
-                        $rel_path = substr($rel_path, strpos($rel_path, 'uploads/'));
-                    }
-                }
-                
-                $img_insert->bindValue(':field_id', $field_id);
-                $img_insert->bindValue(':image_url', $rel_path);
-                $img_insert->execute();
-            }
-        }
-
-        if (count($update_parts) === 0) {
-            $response['success'] = false;
-            $response['message'] = 'No changes specified';
-            echo json_encode($response);
-            exit;
-        }
-
-        $update_query = 'UPDATE fields SET ' . implode(', ', $update_parts) . ' WHERE id = :id';
-        $update_stmt = $db->prepare($update_query);
-        foreach ($update_params as $k => $v) {
-            if ($k === ':is_featured') {
-                $update_stmt->bindValue($k, $v, PDO::PARAM_BOOL);
-            } else {
-                $update_stmt->bindValue($k, $v);
-            }
-        }
-
-        if ($update_stmt->execute()) {
-            $response['success'] = true;
-            $response['message'] = 'Field updated successfully';
-        } else {
-            $response['success'] = false;
-            $response['message'] = 'Failed to update field';
-        }
-
-    } elseif ($action === 'delete_image') {
-        if (!isset($data['field_id']) || !isset($data['image_url'])) {
-            $response['success'] = false;
-            $response['message'] = 'Missing required parameters';
-            echo json_encode($response);
-            exit;
-        }
-
-        $field_id = intval($data['field_id']);
-        $image_url = $data['image_url'];
-
-        // Validate ownership
-        $user_id = Session::getUserId();
-        $check_stmt = $db->prepare("SELECT id FROM fields WHERE id = :id AND owner_id = :owner_id");
-        $check_stmt->execute([':id' => $field_id, ':owner_id' => $user_id]);
-        
-        if ($check_stmt->rowCount() === 0) {
-            $response['success'] = false;
-            $response['message'] = 'Field not found or access denied';
-            echo json_encode($response);
-            exit;
-        }
-
-        // Remove from database
-        // Need to extract path relative to backend root
-        $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $host = $_SERVER['HTTP_HOST'];
-        $baseUrl = $protocol . '://' . $host . '/playzone/backend/';
-        $rel_path = str_replace($baseUrl, '', $image_url);
-
-        $del_stmt = $db->prepare("DELETE FROM field_images WHERE field_id = :field_id AND image_url = :image_url");
-        $del_stmt->execute([':field_id' => $field_id, ':image_url' => $rel_path]);
-
-        if ($del_stmt->rowCount() > 0) {
-            // Optionally delete the file too
-            $full_path = '../' . $rel_path;
-            if (file_exists($full_path)) {
-                unlink($full_path);
-            }
-            $response['success'] = true;
-            $response['message'] = 'Image removed successfully';
-        } else {
-            $response['success'] = false;
-            $response['message'] = 'Image not found in database: ' . $rel_path;
-        }
-        echo json_encode($response);
-        exit;
-    } elseif ($action === 'delete') {
-        // Delete a field - only owner or admin
-        $field_id = isset($data['field_id']) ? intval($data['field_id']) : 0;
-        if ($field_id <= 0) {
-            $response['success'] = false;
-            $response['message'] = 'Invalid field id';
-            echo json_encode($response);
-            exit;
-        }
-
-        $check = $db->prepare("SELECT owner_id FROM fields WHERE id = :id");
-        $check->bindParam(':id', $field_id);
-        $check->execute();
-        $row = $check->fetch(PDO::FETCH_ASSOC);
-        if (!$row) {
-            $response['success'] = false;
-            $response['message'] = 'Field not found';
-            echo json_encode($response);
-            exit;
-        }
-        if ($row['owner_id'] != $owner_id && !Session::isAdmin()) {
-            $response['success'] = false;
-            $response['message'] = 'Access denied';
-            echo json_encode($response);
-            exit;
-        }
-
-        // Delete the field; FK ON DELETE CASCADE removes images/bookings
-        $del = $db->prepare('DELETE FROM fields WHERE id = :id');
-        $del->bindParam(':id', $field_id);
-        if ($del->execute()) {
-            $response['success'] = true;
-            $response['message'] = 'Field deleted successfully';
-        } else {
-            $response['success'] = false;
-            $response['message'] = 'Failed to delete field';
-        }
-    } else {
-        $response['success'] = false;
-        $response['message'] = 'Invalid action';
-    }
-} else {
-    $response['success'] = false;
-    $response['message'] = "Invalid request or not authenticated";
+function jsonOut(array $payload, int $status = 200): void {
+    http_response_code($status);
+    echo json_encode($payload);
+    exit;
 }
 
-echo json_encode($response);
-?>
+/** http://host/<project>/backend/  - derived from the real script location, never hard-coded. */
+function backendBaseUrl(): string {
+    $scheme = playzone_is_https() ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $dir = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/backend/api/fields.php'))), '/');
+    return $scheme . '://' . $host . $dir . '/';
+}
+
+/** Keep only a safe relative path inside uploads/field_images/ (or null). */
+function cleanImagePath(string $path): ?string {
+    $path = str_replace(backendBaseUrl(), '', $path);
+    $path = ltrim(str_replace('\\', '/', $path), '/');
+    if (strpos($path, '..') !== false || strpos($path, 'uploads/field_images/') !== 0) {
+        return null;
+    }
+    return $path;
+}
+
+/** Attach images, amenities and rating to a list of field rows (3 queries total). */
+function decorateFields(PDO $db, array $fields): array {
+    if (!$fields) {
+        return [];
+    }
+    $ids = array_map('intval', array_column($fields, 'id'));
+    $in = implode(',', $ids);
+    $base = backendBaseUrl();
+
+    $images = [];
+    foreach ($db->query("SELECT field_id, image_url FROM field_images WHERE field_id IN ($in) ORDER BY id DESC") as $r) {
+        $images[$r['field_id']][] = preg_match('#^https?://#i', $r['image_url']) ? $r['image_url'] : $base . ltrim($r['image_url'], '/');
+    }
+    $amen = [];
+    foreach ($db->query("SELECT fa.field_id, a.id, a.name, a.icon, a.description
+                         FROM field_amenities fa JOIN amenities a ON a.id = fa.amenity_id
+                         WHERE fa.field_id IN ($in)") as $r) {
+        $fid = $r['field_id'];
+        unset($r['field_id']);
+        $amen[$fid][] = $r;
+    }
+    $rate = [];
+    foreach ($db->query("SELECT field_id, AVG(rating) AS avg_rating, COUNT(*) AS cnt FROM reviews WHERE field_id IN ($in) GROUP BY field_id") as $r) {
+        $rate[$r['field_id']] = $r;
+    }
+
+    foreach ($fields as &$f) {
+        $id = $f['id'];
+        $f['images'] = $images[$id] ?? [];
+        $f['amenities'] = $amen[$id] ?? [];
+        $f['average_rating'] = isset($rate[$id]) ? round((float) $rate[$id]['avg_rating'], 1) : 0;
+        $f['review_count'] = isset($rate[$id]) ? (int) $rate[$id]['cnt'] : 0;
+        $pm = json_decode((string) ($f['payment_methods'] ?? ''), true);
+        $f['payment_methods'] = is_array($pm) && $pm ? $pm : ['cash'];
+    }
+    unset($f);
+    return $fields;
+}
+
+/** Validate the payment-method list sent by the client. */
+function cleanPaymentMethods($value): ?array {
+    if (!is_array($value)) {
+        return null;
+    }
+    $out = [];
+    foreach ($value as $m) {
+        $m = strtolower(trim((string) $m));
+        if (in_array($m, FIELD_PAYMENT_METHODS, true) && !in_array($m, $out, true)) {
+            $out[] = $m;
+        }
+    }
+    return $out;
+}
+
+/* ===================================================================== GET */
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+    header('Pragma: no-cache');
+
+    // ---- single field ----
+    if (isset($_GET['id'])) {
+        $stmt = $db->prepare("SELECT f.*, u.full_name AS owner_name FROM fields f JOIN users u ON f.owner_id = u.id WHERE f.id = :id");
+        $stmt->execute([':id' => intval($_GET['id'])]);
+        $field = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$field) {
+            jsonOut(['success' => false, 'message' => 'Field not found'], 404);
+        }
+        $field = decorateFields($db, [$field])[0];
+        jsonOut(['success' => true, 'data' => $field]);
+    }
+
+    // ---- list ----
+    $where = ["f.is_available = 1"];
+    $params = [];
+
+    $search = trim((string) ($_GET['location'] ?? ($_GET['search'] ?? '')));
+    if ($search !== '') {
+        // (real prepared statements cannot reuse one named parameter, so three names)
+        $where[] = "(f.location LIKE :q1 OR f.name LIKE :q2 OR f.address LIKE :q3)";
+        $like = '%' . Validation::sanitizeInput($search) . '%';
+        $params[':q1'] = $params[':q2'] = $params[':q3'] = $like;
+    }
+    if (isset($_GET['min_price']) && $_GET['min_price'] !== '') {
+        $where[] = "f.price_per_hour >= :minp";
+        $params[':minp'] = floatval($_GET['min_price']);
+    }
+    if (isset($_GET['max_price']) && $_GET['max_price'] !== '') {
+        $where[] = "f.price_per_hour <= :maxp";
+        $params[':maxp'] = floatval($_GET['max_price']);
+    }
+    $sport = strtolower((string) ($_GET['sport'] ?? ''));
+    if (in_array($sport, FIELD_SPORTS, true)) {
+        $where[] = "f.sport_type = :sport";
+        $params[':sport'] = $sport;
+    }
+    if (!empty($_GET['capacity'])) {
+        $where[] = "f.capacity = :cap";
+        $params[':cap'] = Validation::sanitizeInput($_GET['capacity']);
+    }
+    // date filter: only fields that are open on that weekday (or have no schedule yet)
+    $date = Validation::normalizeDate((string) ($_GET['date'] ?? ''));
+    if ($date !== null) {
+        $where[] = "(NOT EXISTS (SELECT 1 FROM field_availability fa WHERE fa.field_id = f.id)
+                     OR EXISTS (SELECT 1 FROM field_availability fa WHERE fa.field_id = f.id AND fa.day_of_week = :dow AND fa.is_available = 1))";
+        $params[':dow'] = (int) (new DateTime($date))->format('w');
+    }
+    $whereSql = implode(' AND ', $where);
+
+    // sorting (whitelisted - never interpolate user input)
+    $sortMap = [
+        'name' => 'f.name', 'price_per_hour' => 'f.price_per_hour', 'created_at' => 'f.created_at',
+        'rating' => 'COALESCE(r.avg_rating, 0)'
+    ];
+    $sortBy = $_GET['sort_by'] ?? 'name';
+    $order = strtoupper($_GET['order'] ?? 'ASC') === 'DESC' ? 'DESC' : 'ASC';
+    $orderSql = ($sortMap[$sortBy] ?? 'f.name') . " $order, f.id ASC";
+
+    // featured=true: featured fields first, then the best-rated / newest ones to fill the row
+    if (!empty($_GET['featured']) && !in_array(strtolower((string) $_GET['featured']), ['0', 'false'], true)) {
+        $orderSql = "f.is_featured DESC, COALESCE(r.avg_rating, 0) DESC, f.created_at DESC, f.id ASC";
+    }
+
+    $limit = min(50, max(1, intval($_GET['limit'] ?? 10)));
+    $page = max(1, intval($_GET['page'] ?? 1));
+    $offset = ($page - 1) * $limit;
+
+    $countStmt = $db->prepare("SELECT COUNT(*) FROM fields f WHERE $whereSql");
+    $countStmt->execute($params);
+    $total = (int) $countStmt->fetchColumn();
+
+    $sql = "SELECT f.*, u.full_name AS owner_name
+            FROM fields f
+            JOIN users u ON f.owner_id = u.id
+            LEFT JOIN (SELECT field_id, AVG(rating) AS avg_rating FROM reviews GROUP BY field_id) r ON r.field_id = f.id
+            WHERE $whereSql
+            ORDER BY $orderSql
+            LIMIT :limit OFFSET :offset";
+    $stmt = $db->prepare($sql);
+    foreach ($params as $k => $v) {
+        $stmt->bindValue($k, $v);
+    }
+    $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmt->execute();
+    $fields = decorateFields($db, $stmt->fetchAll(PDO::FETCH_ASSOC));
+
+    jsonOut([
+        'success' => true,
+        'data' => $fields,
+        'pagination' => [
+            'current_page' => $page,
+            'total_pages' => (int) ceil($total / $limit),
+            'total_items' => $total,
+            'items_per_page' => $limit
+        ]
+    ]);
+}
+
+/* ==================================================================== POST */
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !Session::isLoggedIn()) {
+    jsonOut(['success' => false, 'message' => 'Invalid request or not authenticated'], 401);
+}
+
+$data = json_decode(file_get_contents("php://input"), true);
+if (!is_array($data)) {
+    jsonOut(['success' => false, 'message' => 'Invalid JSON data'], 400);
+}
+$action = $data['action'] ?? 'create';
+$user_id = Session::getUserId();
+$isAdmin = Session::isAdmin();
+
+/** Load a field and make sure the current user may change it. */
+function ownedField(PDO $db, int $field_id, int $user_id, bool $isAdmin): array {
+    if ($field_id <= 0) {
+        jsonOut(['success' => false, 'message' => 'Invalid field id'], 400);
+    }
+    $stmt = $db->prepare("SELECT * FROM fields WHERE id = :id");
+    $stmt->execute([':id' => $field_id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$row) {
+        jsonOut(['success' => false, 'message' => 'Field not found'], 404);
+    }
+    if ((int) $row['owner_id'] !== $user_id && !$isAdmin) {
+        jsonOut(['success' => false, 'message' => 'Access denied'], 403);
+    }
+    return $row;
+}
+
+if ($action === 'create') {
+    if (!Session::isOwner() && !$isAdmin) {
+        jsonOut(['success' => false, 'message' => 'Only owners can add fields'], 403);
+    }
+    if (getenv('PLAYZONE_REQUIRE_VERIFIED_OWNERS') === '1' && !$isAdmin) {
+        $v = $db->prepare("SELECT verification_status FROM users WHERE id = :id");
+        $v->execute([':id' => $user_id]);
+        if ($v->fetchColumn() !== 'verified') {
+            jsonOut(['success' => false, 'message' => 'Your owner account is waiting for verification by an administrator'], 403);
+        }
+    }
+
+    $name = trim((string) ($data['name'] ?? ''));
+    if ($name === '') {
+        jsonOut(['success' => false, 'message' => 'Field name is required'], 400);
+    }
+    $price = $data['price_per_hour'] ?? 0;
+    if (!Validation::validatePrice($price) || floatval($price) <= 0) {
+        jsonOut(['success' => false, 'message' => 'Please enter a valid price per hour'], 400);
+    }
+    $sport = strtolower((string) ($data['sport_type'] ?? 'football'));
+    if (!in_array($sport, FIELD_SPORTS, true)) {
+        jsonOut(['success' => false, 'message' => 'Sport must be football or padel'], 400);
+    }
+    $methods = array_key_exists('payment_methods', $data) ? cleanPaymentMethods($data['payment_methods']) : ['cash'];
+    if (!$methods) {
+        jsonOut(['success' => false, 'message' => 'Select at least one valid payment method'], 400);
+    }
+
+    try {
+        $stmt = $db->prepare("INSERT INTO fields (owner_id, name, description, location, address, sport_type, price_per_hour,
+                              capacity, payment_methods, max_booking_hours, instapay_account, instapay_name, is_featured)
+                              VALUES (:owner, :name, :descr, :loc, :addr, :sport, :price, :cap, :pm, :maxh, :ia, :iname, :feat)");
+        $stmt->execute([
+            ':owner' => $user_id,
+            ':name' => Validation::sanitizeInput($name),
+            ':descr' => Validation::sanitizeInput($data['description'] ?? ''),
+            ':loc' => Validation::sanitizeInput($data['location'] ?? ''),
+            ':addr' => Validation::sanitizeInput($data['address'] ?? ($data['location'] ?? '')),
+            ':sport' => $sport,
+            ':price' => floatval($price),
+            ':cap' => isset($data['capacity']) ? Validation::sanitizeInput($data['capacity']) : null,
+            ':pm' => json_encode($methods),
+            ':maxh' => min(24, max(1, intval($data['max_booking_hours'] ?? 8))),
+            ':ia' => isset($data['instapay_account']) ? Validation::sanitizeInput($data['instapay_account']) : null,
+            ':iname' => isset($data['instapay_name']) ? Validation::sanitizeInput($data['instapay_name']) : null,
+            ':feat' => ($isAdmin && !empty($data['is_featured'])) ? 1 : 0   // owners cannot feature themselves
+        ]);
+        $field_id = (int) $db->lastInsertId();
+
+        // Default opening hours so the new field can be booked immediately (08:00-23:00 daily).
+        $sched = $db->prepare("INSERT INTO field_availability (field_id, day_of_week, start_time, end_time, is_available) VALUES (:f, :d, '08:00:00', '23:00:00', 1)");
+        for ($d = 0; $d <= 6; $d++) {
+            $sched->execute([':f' => $field_id, ':d' => $d]);
+        }
+
+        // Optional amenity ids
+        if (!empty($data['amenity_ids']) && is_array($data['amenity_ids'])) {
+            $ins = $db->prepare("INSERT IGNORE INTO field_amenities (field_id, amenity_id) VALUES (:f, :a)");
+            foreach ($data['amenity_ids'] as $aid) {
+                if (intval($aid) > 0) { $ins->execute([':f' => $field_id, ':a' => intval($aid)]); }
+            }
+        }
+
+        jsonOut(['success' => true, 'message' => 'Field created successfully', 'field_id' => $field_id, 'data' => ['id' => $field_id]], 201);
+    } catch (PDOException $e) {
+        error_log("[PlayZone] Field creation failed: " . $e->getMessage());
+        jsonOut(['success' => false, 'message' => 'Failed to create field due to a server error'], 500);
+    }
+}
+
+if ($action === 'edit') {
+    $row = ownedField($db, intval($data['field_id'] ?? 0), $user_id, $isAdmin);
+    $set = [];
+    $p = [':id' => $row['id']];
+
+    // Only the keys that were actually sent are changed (a partial edit never wipes other columns).
+    foreach (['name' => 'name', 'description' => 'description', 'location' => 'location', 'address' => 'address',
+              'capacity' => 'capacity', 'instapay_account' => 'instapay_account', 'instapay_name' => 'instapay_name'] as $key => $col) {
+        if (array_key_exists($key, $data)) {
+            if ($key === 'name' && trim((string) $data[$key]) === '') {
+                jsonOut(['success' => false, 'message' => 'Field name cannot be empty'], 400);
+            }
+            $set[] = "$col = :$col";
+            $p[":$col"] = Validation::sanitizeInput((string) $data[$key]);
+        }
+    }
+    if (array_key_exists('price_per_hour', $data)) {
+        if (!Validation::validatePrice($data['price_per_hour']) || floatval($data['price_per_hour']) <= 0) {
+            jsonOut(['success' => false, 'message' => 'Please enter a valid price per hour'], 400);
+        }
+        $set[] = 'price_per_hour = :price'; $p[':price'] = floatval($data['price_per_hour']);
+    }
+    if (array_key_exists('sport_type', $data)) {
+        $sp = strtolower((string) $data['sport_type']);
+        if (!in_array($sp, FIELD_SPORTS, true)) {
+            jsonOut(['success' => false, 'message' => 'Sport must be football or padel'], 400);
+        }
+        $set[] = 'sport_type = :sport'; $p[':sport'] = $sp;
+    }
+    if (array_key_exists('payment_methods', $data)) {
+        $m = cleanPaymentMethods($data['payment_methods']);
+        if (!$m) {
+            jsonOut(['success' => false, 'message' => 'Select at least one valid payment method'], 400);
+        }
+        $set[] = 'payment_methods = :pm'; $p[':pm'] = json_encode($m);
+    }
+    if (array_key_exists('max_booking_hours', $data)) {
+        $set[] = 'max_booking_hours = :maxh'; $p[':maxh'] = min(24, max(1, intval($data['max_booking_hours'])));
+    }
+    if (array_key_exists('is_available', $data)) {
+        $set[] = 'is_available = :av'; $p[':av'] = $data['is_available'] ? 1 : 0;
+    }
+    if ($isAdmin && array_key_exists('is_featured', $data)) {
+        $set[] = 'is_featured = :feat'; $p[':feat'] = $data['is_featured'] ? 1 : 0;
+    }
+
+    try {
+        if (isset($data['new_images']) && is_array($data['new_images'])) {
+            $ins = $db->prepare("INSERT INTO field_images (field_id, image_url) VALUES (:f, :u)");
+            foreach ($data['new_images'] as $img) {
+                $rel = cleanImagePath((string) $img);
+                if ($rel !== null) { $ins->execute([':f' => $row['id'], ':u' => $rel]); }
+            }
+        }
+        if (!$set && !isset($data['new_images'])) {
+            jsonOut(['success' => false, 'message' => 'No changes specified'], 400);
+        }
+        if ($set) {
+            $db->prepare('UPDATE fields SET ' . implode(', ', $set) . ' WHERE id = :id')->execute($p);
+        }
+        jsonOut(['success' => true, 'message' => 'Field updated successfully']);
+    } catch (PDOException $e) {
+        error_log("[PlayZone] Field update failed: " . $e->getMessage());
+        jsonOut(['success' => false, 'message' => 'Failed to update field due to a server error'], 500);
+    }
+}
+
+if ($action === 'delete_image') {
+    $row = ownedField($db, intval($data['field_id'] ?? 0), $user_id, $isAdmin);
+    $rel = cleanImagePath((string) ($data['image_url'] ?? ''));
+    if ($rel === null) {
+        jsonOut(['success' => false, 'message' => 'Invalid image'], 400);
+    }
+    $del = $db->prepare("DELETE FROM field_images WHERE field_id = :f AND image_url = :u");
+    $del->execute([':f' => $row['id'], ':u' => $rel]);
+    if ($del->rowCount() === 0) {
+        jsonOut(['success' => false, 'message' => 'Image not found'], 404);
+    }
+    $file = dirname(__DIR__) . '/' . $rel;
+    if (is_file($file)) { @unlink($file); }
+    jsonOut(['success' => true, 'message' => 'Image removed successfully']);
+}
+
+if ($action === 'delete') {
+    $row = ownedField($db, intval($data['field_id'] ?? 0), $user_id, $isAdmin);
+    try {
+        // Keep booking history: refuse while bookings are upcoming, hide if there are old ones.
+        $q = $db->prepare("SELECT COUNT(*) AS total,
+                COALESCE(SUM(status IN ('pending','confirmed') AND TIMESTAMP(booking_date, end_time) > :now), 0) AS upcoming
+                FROM bookings WHERE field_id = :f");
+        $q->execute([':now' => date('Y-m-d H:i:s'), ':f' => $row['id']]);
+        $count = $q->fetch(PDO::FETCH_ASSOC);
+        if ((int) $count['upcoming'] > 0) {
+            jsonOut(['success' => false, 'message' => 'This field has upcoming bookings. Cancel them before deleting it.'], 409);
+        }
+        if ((int) $count['total'] > 0) {
+            $db->prepare('UPDATE fields SET is_available = 0 WHERE id = :id')->execute([':id' => $row['id']]);
+            jsonOut(['success' => true, 'message' => 'Field removed. Its booking history was kept.']);
+        }
+        $imgs = $db->prepare("SELECT image_url FROM field_images WHERE field_id = :f");
+        $imgs->execute([':f' => $row['id']]);
+        $files = $imgs->fetchAll(PDO::FETCH_COLUMN);
+        $db->prepare('DELETE FROM fields WHERE id = :id')->execute([':id' => $row['id']]); // cascades to images, bookings, reviews
+        foreach ($files as $f) {
+            $rel = cleanImagePath((string) $f);
+            if ($rel !== null && is_file(dirname(__DIR__) . '/' . $rel)) { @unlink(dirname(__DIR__) . '/' . $rel); }
+        }
+        jsonOut(['success' => true, 'message' => 'Field deleted successfully']);
+    } catch (PDOException $e) {
+        error_log("[PlayZone] Field delete failed: " . $e->getMessage());
+        jsonOut(['success' => false, 'message' => 'Failed to delete field'], 500);
+    }
+}
+
+jsonOut(['success' => false, 'message' => 'Invalid action'], 400);

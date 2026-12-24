@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!--
+    PlayZone - About (static page).
+    Shares css/styles.css with the main interface; js/static-pages.js only
+    adds the mobile menu toggle.
+-->
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="About PlayZone, the football field booking platform" />
+    <title>About - PlayZone</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/styles.css?v=11" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+</head>
+
+<body>
+    <a class="skip-link" href="#mainContent">Skip to main content</a>
+
+    <!-- Header Section (same navigation as index.html) -->
+    <header class="header">
+        <nav class="navbar" aria-label="Main navigation">
+            <div class="container">
+                <div class="navbar-brand">
+                    <a href="index.html" class="logo">
+                        <i class="fas fa-futbol" aria-hidden="true"></i>
+                        <span>PlayZone</span>
+                    </a>
+                    <button class="navbar-toggle" id="navbarToggle" type="button" aria-label="Toggle navigation menu">
+                        <span class="hamburger" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <div class="navbar-menu" id="navbarMenu">
+                    <div class="navbar-nav" role="navigation" aria-label="Primary links">
+                        <span class="nav-item">
+                            <a href="index.html#homePage" class="nav-link">Home</a>
+                        </span>
+                        <span class="nav-item">
+                            <a href="index.html#fieldListingPage" class="nav-link">Find Fields</a>
+                        </span>
+                        <span class="is-hidden nav-item" id="navOwnerDashboardItem">
+                            <a href="index.html#ownerDashboardPage" class="is-hidden nav-link" id="navOwnerDashboard">Owner Dashboard</a>
+                        </span>
+                        <span class="nav-item">
+                            <a href="about.html" class="nav-link active">About</a>
+                        </span>
+                        <span class="nav-item">
+                            <a href="contact.html" class="nav-link">Contact</a>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="main-content" id="mainContent">
+        <section class="static-page">
+            <div class="container">
+                <header class="page-header">
+                    <h1 class="page-title">About PlayZone</h1>
+                </header>
+                <p class="lead">PlayZone is a booking platform that connects young players with football and
+                    padel field owners, so finding a pitch and paying for it takes minutes instead of phone calls.</p>
+                <p id="platformStats" aria-live="polite"></p>
+
+                <div class="info-grid">
+                    <article class="info-card">
+                        <h3>For players</h3>
+                        <p>Search fields by location, price and date, check live availability, pay the way you
+                            prefer and read reviews from other players.</p>
+                    </article>
+                    <article class="info-card">
+                        <h3>For field owners</h3>
+                        <p>List your field with photos and amenities, set your weekly opening hours and the longest
+                            booking allowed, and manage bookings and payments from one dashboard.</p>
+                    </article>
+                    <article class="info-card">
+                        <h3>For the platform team</h3>
+                        <p>Administrators monitor activity, review payment proofs and keep the community safe from
+                            a dedicated admin panel.</p>
+                    </article>
+                </div>
+
+                <h2 class="section-title">How it works</h2>
+                <ol class="steps-list">
+                    <li>Create a free account as a player or as a field owner.</li>
+                    <li>Browse <a href="index.html#fieldListingPage">available fields</a> and pick a date.</li>
+                    <li>Choose a free time slot and how long you want to play.</li>
+                    <li>Pay with cash, card, bank transfer or Instapay (upload a screenshot for Instapay).</li>
+                    <li>Get your booking confirmed and leave a review after the game.</li>
+                </ol>
+
+                <h2 class="section-title">Frequently asked questions</h2>
+                <details class="faq-item">
+                    <summary>Can I cancel a booking?</summary>
+                    <p>Yes. A cancelled booking frees the time slot again so other players can book it.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>How does Instapay payment work?</summary>
+                    <p>Pay the field owner, upload a screenshot of the transfer while booking, and the owner or an
+                        administrator approves or rejects it. You can follow the status in your bookings list.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>How do I list my own field?</summary>
+                    <p>Register as a field owner, upload the requested verification documents, then use
+                        &#8220;Add New Field&#8221; in your Owner Dashboard.</p>
+                </details>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer Section -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3 class="footer-title">
+                        <i class="fas fa-futbol" aria-hidden="true"></i>
+                        <span>PlayZone</span>
+                    </h3>
+                    <p class="footer-description">Simplifying football field booking for players and field owners.</p>
+                </div>
+                <div class="footer-section">
+                    <h4 class="footer-heading">Quick Links</h4>
+                    <ul class="footer-links">
+                        <li><a href="index.html#homePage">Home</a></li>
+                        <li><a href="index.html#fieldListingPage">Find Fields</a></li>
+                        <li><a href="about.html">About</a></li>
+                        <li><a href="contact.html">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4 class="footer-heading">Contact Us</h4>
+                    <address class="footer-contact">
+                        <ul>
+                            <li><i class="fas fa-envelope" aria-hidden="true"></i> info@playzone.com</li>
+                            <li><i class="fas fa-phone" aria-hidden="true"></i> +20 123 456 7890</li>
+                            <li><i class="fas fa-map-marker-alt" aria-hidden="true"></i> Cairo, Egypt</li>
+                        </ul>
+                    </address>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&#169; 2026 PlayZone. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/config.js"></script>
+    <script src="js/static-pages.js?v=4"></script>
+</body>
+
+</html>
